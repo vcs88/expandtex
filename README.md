@@ -210,6 +210,26 @@ is stable, reports errors/warnings per output and returns a non-zero exit code o
 (`--engine`, `--max-passes`, `--clean`). A warning is issued when paper/margins/font differ from the expanded run
 (geometry/fancyhdr). Regression tests: `texlua tests/run-tests.lua`.
 
+## See the results
+
+Each example (source in `examples/`) was built from a single `.tex` file. The three PDFs show
+the same text; the page numbers always follow the expanded one.
+
+| Example | Expanded PDF | Collapsed PDF | Marked PDF | Interactive HTML |
+|---|---|---|---|---|
+| Basic example | [expanded](examples/pdf/example.pdf) | [collapsed](examples/pdf/example-collapsed.pdf) | [marked](examples/pdf/example-marked.pdf) | [open](https://vcs88.github.io/expandtex/examples/html/example.html) |
+| Tutorial cases | [expanded](examples/pdf/example-tutorial.pdf) | [collapsed](examples/pdf/example-tutorial-collapsed.pdf) | [marked](examples/pdf/example-tutorial-marked.pdf) | [open](https://vcs88.github.io/expandtex/examples/html/example-tutorial.html) |
+| All labels configured | [expanded](examples/pdf/example-labels.pdf) | [collapsed](examples/pdf/example-labels-collapsed.pdf) | [marked](examples/pdf/example-labels-marked.pdf) | [open](https://vcs88.github.io/expandtex/examples/html/example-labels.html) |
+| Irrationality of sqrt(2) | [expanded](examples/pdf/proof-sqrt2.pdf) | [collapsed](examples/pdf/proof-sqrt2-collapsed.pdf) | [marked](examples/pdf/proof-sqrt2-marked.pdf) | [open](https://vcs88.github.io/expandtex/examples/html/proof-sqrt2.html) |
+| Infinitely many primes | [expanded](examples/pdf/proof-primes.pdf) | [collapsed](examples/pdf/proof-primes-collapsed.pdf) | [marked](examples/pdf/proof-primes-marked.pdf) | [open](https://vcs88.github.io/expandtex/examples/html/proof-primes.html) |
+| Lagrange's theorem | [expanded](examples/pdf/proof-lagrange.pdf) | [collapsed](examples/pdf/proof-lagrange-collapsed.pdf) | [marked](examples/pdf/proof-lagrange-marked.pdf) | [open](https://vcs88.github.io/expandtex/examples/html/proof-lagrange.html) |
+| The reals are uncountable | [expanded](examples/pdf/proof-cantor.pdf) | [collapsed](examples/pdf/proof-cantor-collapsed.pdf) | [marked](examples/pdf/proof-cantor-marked.pdf) | [open](https://vcs88.github.io/expandtex/examples/html/proof-cantor.html) |
+| Cauchy-Schwarz inequality | [expanded](examples/pdf/proof-cauchy-schwarz.pdf) | [collapsed](examples/pdf/proof-cauchy-schwarz-collapsed.pdf) | [marked](examples/pdf/proof-cauchy-schwarz-marked.pdf) | [open](https://vcs88.github.io/expandtex/examples/html/proof-cauchy-schwarz.html) |
+| Heine-Borel and the Intermediate Value Theorem | [expanded](examples/pdf/proof-heine-borel.pdf) | [collapsed](examples/pdf/proof-heine-borel-collapsed.pdf) | [marked](examples/pdf/proof-heine-borel-marked.pdf) | [open](https://vcs88.github.io/expandtex/examples/html/proof-heine-borel.html) |
+
+The HTML pages are served by GitHub Pages. If a link does not open, Pages is not enabled yet for this
+repository.
+
 ## Documentation
 
 - [Tutorial (English)](doc/tutorial-en.md)

@@ -14,3 +14,7 @@
 !katex/**
 tests/_work/
 tests/tests/
+
+# rendered examples (kept in the repository)
+!examples/pdf/*.pdf
+!examples/html/*.html
