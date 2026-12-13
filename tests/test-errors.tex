@@ -1,0 +1,29 @@
+% Each numbered case below must produce an error with fix instructions
+% (except case 6, which only has VALID forms).
+\documentclass{article}
+\usepackage{amsthm}
+\usepackage[language=en]{expandtex}
+\newtheorem{lemma}{Lemma}
+\newtheorem{conjecture}{Conjecture}
+\expxenv{conjecture}
+\expxenv{doesnotexist}
+\begin{document}
+% 1) exptype outside a box
+\begin{lemma}[exptype] outside the box \end{lemma}
+\begin{expbox}
+% 2) exptype with a value
+\begin{proof}[exptype=proof] x \end{proof}
+% 3) state without exptype
+\begin{lemma}[{Title}, state=open] x \end{lemma}
+% 4) unknown option
+\begin{lemma}[{Title}, nonsense, exptype] x \end{lemma}
+% 5) invalid state
+\begin{lemma}[exptype, state=maybe] x \end{lemma}
+% 6) VALID forms (no error): title with a comma, no title, title only, empty bracket
+\begin{lemma}[{Zorn's lemma, strong form}, exptype] ok \end{lemma}
+\begin{lemma}[Zorn's lemma, strong form] ok without exptype \end{lemma}
+\begin{lemma}[] ok \end{lemma}
+\begin{lemma} ok \end{lemma}
+\begin{conjecture}[exptype] ok, environment declared with \verb|\expxenv| \end{conjecture}
+\end{expbox}
+\end{document}

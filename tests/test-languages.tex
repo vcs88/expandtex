@@ -1,0 +1,17 @@
+% Language test. Build one language at a time, for example:
+%   lualatex "\def\testlang{fr}\def\expxoutput{marked}\input{test-languages}"   (run twice)
+% Languages: en (default), es, fr, de, it, pt.
+\documentclass{article}
+\usepackage{amsthm,lipsum}
+\providecommand\testlang{en}
+% package options are not expanded, so build the \usepackage line first:
+\edef\expxtmp{\noexpand\usepackage[language=\testlang]{expandtex}}\expxtmp
+\newtheorem{thm}{Theorem}
+\begin{document}
+\begin{expbox}
+\begin{thm}[A]x\end{thm}
+\begin{proof}[exptype]\lipsum[1-4]\end{proof}
+\begin{proof}[{Titled}, exptype]\lipsum[5]\end{proof}
+\begin{proof}[{One page}, exptype] short \end{proof}
+\end{expbox}
+\end{document}

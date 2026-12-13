@@ -1,0 +1,14 @@
+\documentclass{article}
+\usepackage{amsthm}
+\usepackage[language=en]{expandtex}
+\begin{document}
+\begin{expbox}
+Visible text.
+\begin{proof}[exptype]
+\begin{figure}[h]\centering \rule{3cm}{1cm}\caption{Figure inside the detail}\label{fig:a}\end{figure}
+\begin{table}[h]\centering x\caption{Table inside the detail}\label{tab:a}\end{table}
+\end{proof}
+\begin{figure}[h]\centering \rule{2cm}{1cm}\caption{Visible figure}\label{fig:b}\end{figure}
+Refs: \expxref{fig:a}, \expxref{tab:a}, \expxref{fig:b}.
+\end{expbox}
+\end{document}

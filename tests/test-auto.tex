@@ -1,0 +1,22 @@
+\documentclass{article}
+\usepackage{amsthm}
+\usepackage[language=en, boxes={section,subsection}]{expandtex}
+\newtheorem{lemma}{Lemma}
+\RequirePackage{ifthen}\newcount\lc
+\newcommand{\lines}[1]{\lc=#1\relax\loop\ifnum\lc>0 \noindent Filler line.\par\advance\lc-1 \repeat}
+\expxconfig{width=0.9\linewidth, align=center, padding-left=8pt, label-align=left}
+\begin{document}
+\section{First}
+Text of the first section.
+\begin{lemma}[exptype]
+A section that needs a box: the box comes from the division (boxes=section).
+\lines{70}
+\end{lemma}
+\subsection{Subsection}
+Text of the subsection, inside the box of the section.
+\begin{proof}[exptype]
+\lines{20}
+\end{proof}
+\section{Second}
+No details.
+\end{document}

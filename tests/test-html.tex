@@ -1,0 +1,81 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb,amsthm,lipsum,graphicx,booktabs,tikz,enumitem}
+\usepackage[output=expanded, boxes={section}]{expandtex}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\title{HTML feature test}
+\author{A. Author \and B. Writer}
+\date{January 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+This document exercises the ExpandTeX HTML converter: numbered equations, references that open collapsed sections,
+tables, lists, footnotes, a TikZ figure and a bibliography.\footnote{A first footnote.}
+\end{abstract}
+\tableofcontents
+
+\section{Basics}
+\label{sec:basics}
+Let $x\in\R$ and $\norm{x}=\sqrt{x^2}$. The famous identity is
+\begin{equation}\label{eq:euler}
+  e^{i\pi}+1=0 .
+\end{equation}
+By \eqref{eq:euler} and Theorem~\ref{thm:main} we get what we need (see \cite{knuth84}).
+\lipsum[1-2]
+\begin{align}
+  a &= b + c \label{eq:a}\\
+  d &= e \nonumber\\
+  f &= g
+\end{align}
+\begin{theorem}[Main result]\label{thm:main}
+For all $n\ge 1$ we have $\sum_{k=1}^n k=\frac{n(n+1)}{2}$.
+\end{theorem}
+\begin{proof}[{Full proof}, exptype]
+Induction on $n$. Equation~\eqref{eq:a} is unrelated. \lipsum[3-5]
+\begin{enumerate}[label=(\roman*)]
+\item base case $n=1$;
+\item inductive step.
+\end{enumerate}
+\end{proof}
+
+\section{Lists, tables and figures}
+\begin{itemize}
+\item First item with \textbf{bold} and \emph{emphasis} and \texttt{code}.
+\item Second item\footnote{A second footnote.}.
+\end{itemize}
+\begin{table}[h]
+\centering
+\caption{A small table.}\label{tab:t}
+\begin{tabular}{lcr}
+\toprule
+Name & Value & Unit\\
+\midrule
+alpha & $1.5$ & m\\
+beta & $2$ & s\\
+\bottomrule
+\end{tabular}
+\end{table}
+Table~\ref{tab:t} lists values; Figure~\ref{fig:tk} shows a picture. See also Section~\ref{sec:basics}, page~\pageref{eq:euler}.
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\draw[thick,->] (0,0) -- (2,0) node[right]{$x$};
+\draw[thick,->] (0,0) -- (0,1.5) node[above]{$y$};
+\draw[blue] (0,0) circle (1);
+\end{tikzpicture}
+\caption{A TikZ circle.}\label{fig:tk}
+\end{figure}
+\lipsum[6-8]
+
+\section{Accents and the end}
+Accents: caf\'e, na\"ive, \c{c}a, Jos\'e, ``quotes'' and --- dashes. 
+\[ \int_0^1 x^2\,dx=\frac13 \]
+\lipsum[9-11]
+\begin{thebibliography}{9}
+\bibitem{knuth84} D. E. Knuth, \emph{The TeXbook}, Addison-Wesley, 1984.
+\end{thebibliography}
+\end{document}

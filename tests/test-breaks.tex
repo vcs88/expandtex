@@ -1,0 +1,24 @@
+\documentclass[a4paper]{article}
+\usepackage[output=expanded, language=en]{expandtex}
+\usepackage{amsthm, graphicx}
+\newtheorem{theorem}{Theorem}
+\usepackage{pgffor}
+\newcommand{\page}[2][44]{\par\textbf{#2}\par\foreach\x in {1,...,#1}{Filler line.\par}}
+\begin{document}
+\begin{expbox}[background=yellow!10, color=green!50!black]
+Before the clearpage.
+\clearpage
+After the clearpage, inside the box.
+\begin{figure}[t]
+\centering\rule{4cm}{2cm}
+\caption{Floating figure inside the box.}
+\end{figure}
+\page[20]{Middle}
+\begin{expbox}[style=dashed, color=red, background=red!5, margin=1cm]
+Nested box.
+\page[40]{Inner}
+\end{expbox}
+End of the outer box.
+\end{expbox}
+Text outside.
+\end{document}

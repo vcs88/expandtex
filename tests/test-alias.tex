@@ -1,0 +1,28 @@
+% References and citations: \xref (alias of \expxref), \ref to hidden items, and the
+% back-references of the bibliography (hyperref pagebackref), in Portuguese.
+\documentclass{article}
+\usepackage{amsmath,amsthm,lipsum}
+\usepackage[pagebackref=true]{hyperref}
+\usepackage[language=pt, ref-alias=eref]{expandtex}
+\begin{document}
+Texto visível, com citação~\cite{hardy}.
+
+\begin{expbox}
+Enunciado visível, com citação~\cite{euclid}.
+\begin{proof}[{Detalhes}, exptype]
+\lipsum[1-3] Citação dentro de uma demonstração fechada~\cite{knuth} e~\cite{euclid}.
+\begin{equation}\label{eq:a} a=b \end{equation}
+\end{proof}
+\end{expbox}
+
+Veja a equação~\eref{eq:a}, ou \expxref{eq:a}.
+
+\begin{thebibliography}{9}
+\bibitem{euclid} Euclides. \emph{Elementos}.
+
+\bibitem{hardy} G. H. Hardy. \emph{A Mathematician's Apology}.
+
+\bibitem{knuth} D. Knuth. \emph{The Art of Computer Programming}.
+
+\end{thebibliography}
+\end{document}

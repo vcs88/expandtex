@@ -1,0 +1,80 @@
+\documentclass{article}
+\usepackage{amsmath,amsthm,amssymb,xspace,ifthen,xparse,etoolbox,lipsum,xcolor}
+\usepackage[language=en]{expandtex}
+
+\newcommand{\cA}{ALPHA}
+\newcommand{\cB}[1]{B(#1)}
+\newcommand{\cC}[2]{C<#1;#2>}
+\newcommand{\cD}[2][dflt]{D[#1|#2]}
+\renewcommand{\cA}{ALPHA2}
+\providecommand{\cE}{PROV}
+\def\dA{DEFA}
+\def\dB#1{DEFB(#1)}
+\def\dC#1#2{DEFC(#1,#2)}
+\gdef\gA{GDEF}
+\edef\eA{\dA-EDEF}
+\newcommand{\mA}{$x^2+y^2$}
+\newcommand{\mB}[1]{\ensuremath{\mathbf{#1}}}
+\DeclareMathOperator{\opA}{opA}
+\DeclareMathOperator*{\opB}{opB}
+\newcommand{\nA}{\texttt{TT}\textbf{BF}\emph{EM}}
+\newcommand{\nB}[1]{\textcolor{red}{#1}}
+\newcommand{\nC}{\cB{\cC{in}{ner}}}
+\newcommand{\nD}{\nE}\newcommand{\nE}{CHAIN}
+\newcommand{\xs}{XS\xspace}
+\NewDocumentCommand{\xA}{m}{XPARSE(#1)}
+\NewDocumentCommand{\xB}{O{dd} m}{XPB[#1|#2]}
+\NewDocumentCommand{\xC}{s m}{\IfBooleanTF{#1}{XSTAR}{XNOSTAR}(#2)}
+\newcommand{\iA}[1]{\ifthenelse{\equal{#1}{a}}{IFTHEN-A}{IFTHEN-OTHER}}
+\newcommand{\iB}[1]{\ifx#1a IFX-A\else IFX-OTHER\fi}
+\newcommand{\iC}{\iftrue IFTRUE\else NO\fi}
+\newcommand{\iD}{\ifdefined\cA IFDEFINED\else UNDEF\fi}
+\newcommand{\iE}[1]{\ifstrequal{#1}{x}{}{ETOOL-NE}}
+\newcommand{\uA}[1]{\uppercase{#1}}
+\newcommand{\uB}{\csname cA\endcsname}
+\newcommand{\uD}[1]{EXPAFTER[#1]}
+\newcommand{\uC}[1]{\expandafter\uD\expandafter{#1}}
+\newcounter{cnt}
+\newcommand{\kA}{\stepcounter{cnt}\thecnt}
+\newcommand{\kB}{\arabic{cnt}}
+\newcommand{\kC}{\setcounter{cnt}{7}\thecnt}
+\newcommand{\kD}{\addtocounter{cnt}{1}\thecnt}
+\newcount\cntA
+\newcommand{\kE}{\cntA=3 \advance\cntA by 2 \the\cntA}
+\newcommand{\lA}{\loop\iffalse\repeat LOOPEND}
+\newcommand{\sA}{\rule{1cm}{1pt}}
+\newcommand{\sB}{\hspace{1em}SPACES}
+\newcommand{\sC}{\today}
+\newenvironment{envA}{\begin{quote}ENVA-START }{ ENVA-END\end{quote}}
+\newenvironment{envB}[1]{\par\textbf{#1.} }{\par}
+\newtheorem{thmA}{ThmA}
+\newcommand{\pA}[1]{\begin{center}#1\end{center}}
+\newcommand{\pB}{\begin{itemize}\item ITEM1 \item ITEM2\end{itemize}}
+\newcommand{\pC}{\begin{align}a&=b\label{eq:pc}\end{align}}
+\newcommand{\rA}{\ref{eq:pc}}
+\newcommand{\fA}{\footnote{FOOT}}
+\newcommand{\lipA}{\lipsum[2]}
+
+\begin{document}
+\begin{expbox}
+\begin{proof}[exptype]
+T01 \cA T02 \cB{x} T03 \cC{p}{q} T04 \cD{z} T05 \cD[o]{z} T06 \cE\par
+T07 \dA T08 \dB{x} T09 \dC{p}{q} T10 \gA T11 \eA T12 \lA\par
+T13 \mA T14 \mB{v} T15 $\opA x \opB y$ T16 \nA T17 \nB{red} T18 \nC T19 \nD T20 \xs word\par
+T21 \xA{m} T22 \xB{m} T23 \xB[o]{m} T24 \xC{m} T25 \xC*{m}\par
+T26 \iA{a} T27 \iA{b} T28 \iB{a} T29 \iC T30 \iD T31 \iE{y}\par
+T32 \uA{up} T33 \uB T34 \uC{\cA}\par
+T35 \kA T36 \kB T37 \kC T38 \kD\par
+T39 \kE\par
+T40 \sA T41 \sB T42 \fA\par
+\begin{envA}X\end{envA}
+\begin{envB}{HEAD}BODY\end{envB}
+\pA{T43CENTER}
+\pB
+\pC
+T44 \rA\par
+\begin{thmA}T45THM\end{thmA}
+\lipA
+\end{proof}
+\end{expbox}
+\end{document}
