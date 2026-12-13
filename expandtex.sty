@@ -1,0 +1,1182 @@
+%% Copyright (C) 2026 vcs88
+%% Developed in collaboration with Claude (Anthropic).
+%%
+%% This work may be distributed and/or modified under the conditions of the
+%% LaTeX Project Public License, either version 1.3c of this license or (at
+%% your option) any later version. The latest version of this license is in
+%% https://www.latex-project.org/lppl.txt and version 1.3c or later is part of
+%% all distributions of LaTeX version 2008-05-04 or later.
+%%
+%% This work has the LPPL maintenance status "maintained".
+%% The Current Maintainer of this work is vcs88.
+%% This work consists of the files expandtex.sty, expandtex.lua, the build and
+%% HTML converter scripts (expandtex-*.lua, .css, .js) and the documentation.
+
+% expandtex.sty -- ExpandTeX 0.5.0
+% Expandable sections, boxes and expanded / collapsed / marked PDFs.
+% Needs LuaLaTeX for collapsed/marked. With other engines (pdfLaTeX, XeLaTeX)
+% it works in COMPATIBILITY MODE: everything expanded, with a warning.
+\RequirePackage{expl3}
+\ProvidesExplPackage{expandtex}{2026/12/09}{0.5.0}
+  {Expandable sections and boxes for scientific documents}
+\RequirePackage{xparse}
+\RequirePackage{xcolor}
+
+%----------------------------------------------------------------------
+% Engine
+%----------------------------------------------------------------------
+\bool_new:N \g_expx_lua_bool
+\sys_if_engine_luatex:T { \bool_gset_true:N \g_expx_lua_bool }
+
+\cs_new_protected:Npn \expx_lua:n #1
+  { \bool_if:NT \g_expx_lua_bool { \directlua {#1} } }
+\cs_new_protected:Npn \expx_luaval:nN #1#2
+  {
+    \bool_if:NTF \g_expx_lua_bool
+      { \tl_set:Nx #2 { \directlua {#1} } }
+      { \tl_set:Nn #2 { 0 } }
+  }
+
+\bool_if:NT \g_expx_lua_bool
+  {
+    \directlua
+      {
+        expx=dofile(kpse.find_file("expandtex.lua","tex")or~
+          kpse.find_file("expandtex.lua","lua")or~"expandtex.lua")
+      }
+  }
+
+%----------------------------------------------------------------------
+% Package options
+%----------------------------------------------------------------------
+\tl_new:N \g_expx_mode_tl
+\tl_new:N \g_expx_lang_tl
+\tl_gset:Nn \g_expx_lang_tl { auto }
+\tl_gset:Nn \g_expx_mode_tl { expanded }
+\clist_new:N \g_expx_auto_clist
+\bool_new:N \g_expx_hideexp_bool
+\tl_new:N \g_expx_badmode_tl
+\tl_new:N \g_expx_needlua_tl
+\dim_new:N \l_expx_ls_dim
+\bool_new:N \g_expx_pdfsuffix_bool
+\bool_gset_true:N \g_expx_pdfsuffix_bool
+\tl_new:N \g_expx_refalias_tl
+\tl_gset:Nn \g_expx_refalias_tl { xref }
+
+\keys_define:nn { expandtex }
+  {
+    output .choices:nn = { expanded, collapsed, marked }
+      { \tl_gset_eq:NN \g_expx_mode_tl \l_keys_choice_tl },
+    boxes .clist_gset:N = \g_expx_auto_clist,
+    hide-boxes .bool_gset:N = \g_expx_hideexp_bool,
+    pdf-suffix .bool_gset:N = \g_expx_pdfsuffix_bool,
+    language .tl_gset:N = \g_expx_lang_tl,
+    ref-alias .tl_gset:N = \g_expx_refalias_tl,
+  }
+\ProcessKeyOptions [ expandtex ]
+
+% the editor can override it: lualatex "\def\expxoutput{collapsed}\input{doc}"
+\cs_if_exist:NT \expxoutput { \tl_gset_eq:NN \g_expx_mode_tl \expxoutput }
+
+\tl_if_eq:NnF \g_expx_mode_tl { expanded }
+  {
+    \tl_if_eq:NnF \g_expx_mode_tl { collapsed }
+      {
+        \tl_if_eq:NnF \g_expx_mode_tl { marked }
+          {
+            \tl_gset_eq:NN \g_expx_badmode_tl \g_expx_mode_tl
+            \tl_gset:Nn \g_expx_mode_tl { expanded }
+          }
+      }
+  }
+
+\bool_new:N \g_expx_compat_bool
+\bool_if:NF \g_expx_lua_bool
+  {
+    \bool_gset_true:N \g_expx_compat_bool
+    \tl_if_eq:NnF \g_expx_mode_tl { expanded }
+      { \tl_gset_eq:NN \g_expx_needlua_tl \g_expx_mode_tl }
+    \tl_gset:Nn \g_expx_mode_tl { expanded }
+  }
+
+\bool_new:N \g_expx_isexp_bool
+\tl_if_eq:NnT \g_expx_mode_tl { expanded } { \bool_gset_true:N \g_expx_isexp_bool }
+
+%----------------------------------------------------------------------
+% Messages
+%----------------------------------------------------------------------
+\cs_new:Npn \expx_s_bc:
+  { \c_backslash_str begin \c_left_brace_str expbox \c_right_brace_str }
+\cs_new:Npn \expx_s_ec:
+  { \c_backslash_str end \c_left_brace_str expbox \c_right_brace_str }
+\cs_new:Npn \expx_s_exptype:
+  { \c_left_brace_str exptype \c_right_brace_str }
+
+\msg_new:nnn { expandtex } { outside-box }
+  {
+    Environment~"#1"~with~exptype~is~outside~a~box. \\
+    Expandable~environments~must~be~inside~a~box. \\
+    Possible~fixes: \\
+    \ \ 1.~Wrap~it~in~\expx_s_bc:~...~\expx_s_ec: \\
+    \ \ 2.~Enable~boxes~for~this~division~in~the~package~options:~boxes={section}
+  }
+\msg_new:nnn { expandtex } { exptype-value }
+  {
+    "exptype"~does~not~take~a~value~("#1"). \\
+    Use~only~[exptype],~without~a~value.
+  }
+\msg_new:nnn { expandtex } { state-without-exptype }
+  {
+    "state"~requires~"exptype"~(environment~"#1"). \\
+    Add~exptype~to~the~bracket~or~remove~state.
+  }
+\msg_new:nnn { expandtex } { invalid-state }
+  {
+    Invalid~value~"#1"~in~state=...~(environment~"#2"). \\
+    Use~state=open~or~state=closed.
+  }
+\msg_new:nnn { expandtex } { unknown-option }
+  {
+    Unknown~option~"#1"~in~environment~"#2". \\
+    Titles~must~be~in~braces:~[{Title},~exptype].
+  }
+\msg_new:nnn { expandtex } { undefined-env }
+  {
+    \expxenv{#1}:~environment~"#1"~does~not~exist. \\
+    Define~the~environment~(e.g.~with~\c_backslash_str newtheorem)~before~\c_backslash_str begin{document}.
+  }
+\msg_new:nnn { expandtex } { invalid-output }
+  { Invalid~value~output=#1;~using~"expanded". }
+\msg_new:nnn { expandtex } { needs-lua }
+  { output=#1~requires~LuaLaTeX.~Compatibility~mode:~everything~expanded. }
+\msg_new:nnn { expandtex } { compat }
+  { Compatibility~mode~(no~LuaLaTeX):~everything~expanded,~no~collapsed~boxes. }
+\msg_new:nnn { expandtex } { alias-defined }
+  { \c_backslash_str #1~is~already~defined;~not~redefined.~Use~\c_backslash_str expxref~or~choose~another~name~with~ref-alias=name. }
+\msg_new:nnn { expandtex } { unknown-language }
+  { Language~"#1"~has~no~default~texts;~using~English.~Set~the~texts~with~\c_backslash_str expxtext. }
+\msg_new:nnn { expandtex } { data-missing }
+  {
+    Expanded-PDF~data~not~found~(file~\c_sys_jobname_str .expx). \\
+    Compile~first~with~output=expanded.~Page~ranges~appear~as~"?".
+  }
+\msg_new:nnn { expandtex } { data-stale }
+  {
+    The~expanded~data~is~out~of~date~(different~number~of~boxes~or~details). \\
+    Recompile~with~output=expanded~and~then~with~this~output.
+  }
+\msg_new:nnn { expandtex } { layout-differs }
+  {
+    The~page~layout~(paper,~margins~or~font)~differs~from~the~expanded~PDF. \\
+    Page~numbers~may~not~match.~Use~the~same~geometry/fancyhdr~settings~in~all~three~outputs~
+    and~recompile~with~output=expanded.
+  }
+\cs_new:Npn \expx_layout_sig:
+  {
+    \dim_to_decimal_in_sp:n { \paperwidth } ~
+    \dim_to_decimal_in_sp:n { \paperheight } ~
+    \dim_to_decimal_in_sp:n { \textwidth } ~
+    \dim_to_decimal_in_sp:n { \textheight } ~
+    \dim_to_decimal_in_sp:n { \oddsidemargin } ~
+    \dim_to_decimal_in_sp:n { \headheight } ~
+    \dim_to_decimal_in_sp:n { \headsep } ~
+    \dim_to_decimal_in_sp:n { \footskip } ~ \f@size
+  }
+\msg_new:nnn { expandtex } { state-ignored }
+  {
+    #1~environment(s)~with~state=open~were~closed~because~output=collapsed. \\
+    Use~output=marked~to~respect~the~state.
+  }
+\msg_new:nnn { expandtex } { spacing-minimum }
+  { Spacing~#1~is~below~the~minimum~(#2);~using~the~minimum. }
+\msg_new:nnn { expandtex } { unknown-box-level }
+  { boxes=#1:~use~chapter,~section,~subsection~or~subsubsection. }
+
+\cs_new_protected:Npn \expx_error:nnn #1#2#3
+  { \use:x { \exp_not:N \msg_error:nnxx { expandtex } { #1 } {#2} {#3} } }
+\cs_new_protected:Npn \expx_warn:nnn #1#2#3
+  { \use:x { \exp_not:N \msg_warning:nnxx { expandtex } { #1 } {#2} {#3} } }
+
+%----------------------------------------------------------------------
+% Displayed texts (translated defaults + customization in the preamble)
+% Placeholders: #1 #2 #3, filled in by the package.
+%----------------------------------------------------------------------
+\cs_new_protected:Npn \expx_deftext:nn #1#2
+  { \cs_gset:cpn { expx_t_ #1 :nnn } ##1##2##3 {#2} }
+\cs_new_protected:Npn \expx_default_text:nn #1#2
+  { \cs_if_exist:cF { expx_t_ #1 :nnn } { \expx_deftext:nn {#1} {#2} } }
+
+% If the user defined only the plural (X) and not the singular (X1), the singular uses the plural.
+\cs_new_protected:Npn \expx_default_single:nnn #1#2#3
+  {
+    \cs_if_exist:cF { expx_t_ #1 :nnn }
+      {
+        \cs_if_exist:cTF { expx_t_ #2 :nnn }
+          { \cs_gset_eq:cc { expx_t_ #1 :nnn } { expx_t_ #2 :nnn } }
+          { \expx_deftext:nn {#1} {#3} }
+      }
+  }
+
+\NewDocumentCommand \expxtext { m +m } { \expx_deftext:nn {#1} {#2} }
+\NewDocumentCommand \expxboxlabel { +m } { \expx_deftext:nn { boxlabel } {#1} }
+\NewDocumentCommand \expxmarkedboxlabel { +m } { \expx_deftext:nn { boxlabelm } {#1} }
+\NewDocumentCommand \expxreftext { +m } { \expx_deftext:nn { ref } {#1} }
+% page marker (used in the HTML output): #1 = expanded page number
+\NewDocumentCommand \expxpagemark { +m } { \expx_deftext:nn { pagemark } {#1} }
+% Name shown in the label of collapsed untitled sections (and in the HTML)
+\NewDocumentCommand \expxenvname { m m } { \cs_gset:cpn { expx_name_ #1 : } {#2} }
+
+\tl_new:N \g_expx_and_tl
+\cs_new_protected:Npn \expx_defaults_en:
+  {
+        \tl_gset:Nn \g_expx_and_tl { and }
+    \cs_if_exist:cF { expx_name_proof : } { \cs_gset:cpn { expx_name_proof : } { Proof } }
+    \expx_default_single:nnn { boxlabel1 } { boxlabel }
+      { Page~##1~of~the~expanded~version~(approx.~##2~collapsed) }
+    \expx_default_single:nnn { boxlabelm1 } { boxlabelm }
+      { Page~##1~of~the~expanded~version~(approx.~##2~collapsed;~closed:~##3) }
+    \expx_default_single:nnn { detlabel1 } { detlabel }
+      { ##1:~page~##2~of~the~expanded~version~(approx.~##3~collapsed) }
+    \expx_default_text:nn { boxlabel }
+      { Pages~##1~of~the~expanded~version~(approx.~##2~collapsed) }
+    \expx_default_text:nn { boxlabelm }
+      { Pages~##1~of~the~expanded~version~(approx.~##2~collapsed;~closed:~##3) }
+    \expx_default_text:nn { detlabel }
+      { ##1:~pages~##2~of~the~expanded~version~(approx.~##3~collapsed) }
+    \expx_default_text:nn { ref } { ##2~of~the~expanded~document,~p.~##1 }
+    \expx_default_text:nn { backref } { in~the~expanded~document,~p.~ }
+    \expx_default_text:nn { pagemark } { p.~##1 }
+  }
+
+\cs_new_protected:Npn \expx_defaults_es:
+  {
+        \tl_gset:Nn \g_expx_and_tl { y }
+    \cs_if_exist:cF { expx_name_proof : } { \cs_gset:cpn { expx_name_proof : } { Demostración } }
+    \expx_default_single:nnn { boxlabel1 } { boxlabel }
+      { Página~##1~de~la~versión~expandida~(aprox.~##2~contraída) }
+    \expx_default_single:nnn { boxlabelm1 } { boxlabelm }
+      { Página~##1~de~la~versión~expandida~(aprox.~##2~contraída;~cerradas:~##3) }
+    \expx_default_single:nnn { detlabel1 } { detlabel }
+      { ##1:~página~##2~de~la~versión~expandida~(aprox.~##3~contraída) }
+    \expx_default_text:nn { boxlabel }
+      { Páginas~##1~de~la~versión~expandida~(aprox.~##2~contraídas) }
+    \expx_default_text:nn { boxlabelm }
+      { Páginas~##1~de~la~versión~expandida~(aprox.~##2~contraídas;~cerradas:~##3) }
+    \expx_default_text:nn { detlabel }
+      { ##1:~páginas~##2~de~la~versión~expandida~(aprox.~##3~contraídas) }
+    \expx_default_text:nn { ref } { ##2~del~documento~expandido,~p.~##1 }
+    \expx_default_text:nn { backref } { en~el~documento~expandido,~p.~ }
+    \expx_default_text:nn { pagemark } { p.~##1 }
+  }
+\cs_new_protected:Npn \expx_defaults_fr:
+  {
+        \tl_gset:Nn \g_expx_and_tl { et }
+    \cs_if_exist:cF { expx_name_proof : } { \cs_gset:cpn { expx_name_proof : } { Démonstration } }
+    \expx_default_single:nnn { boxlabel1 } { boxlabel }
+      { Page~##1~de~la~version~développée~(env.~##2~repliée) }
+    \expx_default_single:nnn { boxlabelm1 } { boxlabelm }
+      { Page~##1~de~la~version~développée~(env.~##2~repliée~;~fermées~:~##3) }
+    \expx_default_single:nnn { detlabel1 } { detlabel }
+      { ##1~:~page~##2~de~la~version~développée~(env.~##3~repliée) }
+    \expx_default_text:nn { boxlabel }
+      { Pages~##1~de~la~version~développée~(env.~##2~repliées) }
+    \expx_default_text:nn { boxlabelm }
+      { Pages~##1~de~la~version~développée~(env.~##2~repliées~;~fermées~:~##3) }
+    \expx_default_text:nn { detlabel }
+      { ##1~:~pages~##2~de~la~version~développée~(env.~##3~repliées) }
+    \expx_default_text:nn { ref } { ##2~du~document~développé,~p.~##1 }
+    \expx_default_text:nn { backref } { dans~le~document~développé,~p.~ }
+    \expx_default_text:nn { pagemark } { p.~##1 }
+  }
+\cs_new_protected:Npn \expx_defaults_de:
+  {
+        \tl_gset:Nn \g_expx_and_tl { und }
+    \cs_if_exist:cF { expx_name_proof : } { \cs_gset:cpn { expx_name_proof : } { Beweis } }
+    \expx_default_single:nnn { boxlabel1 } { boxlabel }
+      { Seite~##1~der~erweiterten~Fassung~(ca.~##2~eingeklappt) }
+    \expx_default_single:nnn { boxlabelm1 } { boxlabelm }
+      { Seite~##1~der~erweiterten~Fassung~(ca.~##2~eingeklappt;~geschlossen:~##3) }
+    \expx_default_single:nnn { detlabel1 } { detlabel }
+      { ##1:~Seite~##2~der~erweiterten~Fassung~(ca.~##3~eingeklappt) }
+    \expx_default_text:nn { boxlabel }
+      { Seiten~##1~der~erweiterten~Fassung~(ca.~##2~eingeklappt) }
+    \expx_default_text:nn { boxlabelm }
+      { Seiten~##1~der~erweiterten~Fassung~(ca.~##2~eingeklappt;~geschlossen:~##3) }
+    \expx_default_text:nn { detlabel }
+      { ##1:~Seiten~##2~der~erweiterten~Fassung~(ca.~##3~eingeklappt) }
+    \expx_default_text:nn { ref } { ##2~im~erweiterten~Dokument,~S.~##1 }
+    \expx_default_text:nn { backref } { im~erweiterten~Dokument,~S.~ }
+    \expx_default_text:nn { pagemark } { S.~##1 }
+  }
+\cs_new_protected:Npn \expx_defaults_it:
+  {
+        \tl_gset:Nn \g_expx_and_tl { e }
+    \cs_if_exist:cF { expx_name_proof : } { \cs_gset:cpn { expx_name_proof : } { Dimostrazione } }
+    \expx_default_single:nnn { boxlabel1 } { boxlabel }
+      { Pagina~##1~della~versione~estesa~(circa~##2~ridotta) }
+    \expx_default_single:nnn { boxlabelm1 } { boxlabelm }
+      { Pagina~##1~della~versione~estesa~(circa~##2~ridotta;~chiuse:~##3) }
+    \expx_default_single:nnn { detlabel1 } { detlabel }
+      { ##1:~pagina~##2~della~versione~estesa~(circa~##3~ridotta) }
+    \expx_default_text:nn { boxlabel }
+      { Pagine~##1~della~versione~estesa~(circa~##2~ridotte) }
+    \expx_default_text:nn { boxlabelm }
+      { Pagine~##1~della~versione~estesa~(circa~##2~ridotte;~chiuse:~##3) }
+    \expx_default_text:nn { detlabel }
+      { ##1:~pagine~##2~della~versione~estesa~(circa~##3~ridotte) }
+    \expx_default_text:nn { ref } { ##2~del~documento~esteso,~p.~##1 }
+    \expx_default_text:nn { backref } { nel~documento~esteso,~p.~ }
+    \expx_default_text:nn { pagemark } { p.~##1 }
+  }
+
+\cs_new_protected:Npn \expx_defaults_pt:
+  {
+        \tl_gset:Nn \g_expx_and_tl { e }
+    \cs_if_exist:cF { expx_name_proof : } { \cs_gset:cpn { expx_name_proof : } { Demonstração } }
+    \expx_default_single:nnn { boxlabel1 } { boxlabel }
+      { Página~##1~da~versão~expandida~(aprox.~##2~recolhida) }
+    \expx_default_single:nnn { boxlabelm1 } { boxlabelm }
+      { Página~##1~da~versão~expandida~(aprox.~##2~recolhida;~fechadas:~##3) }
+    \expx_default_single:nnn { detlabel1 } { detlabel }
+      { ##1:~página~##2~da~versão~expandida~(aprox.~##3~recolhida) }
+    \expx_default_text:nn { boxlabel }
+      { Páginas~##1~da~versão~expandida~(aprox.~##2~recolhidas) }
+    \expx_default_text:nn { boxlabelm }
+      { Páginas~##1~da~versão~expandida~(aprox.~##2~recolhidas;~fechadas:~##3) }
+    \expx_default_text:nn { detlabel }
+      { ##1:~páginas~##2~da~versão~expandida~(aprox.~##3~recolhidas) }
+    \expx_default_text:nn { ref } { ##2~do~documento~expandido,~p.~##1 }
+    \expx_default_text:nn { backref } { no~documento~expandido,~p.~ }
+    \expx_default_text:nn { pagemark } { p.~##1 }
+  }
+
+%----------------------------------------------------------------------
+% Box configuration
+%----------------------------------------------------------------------
+\bool_new:N \l_expx_border_bool
+\bool_new:N \l_expx_dashed_bool
+\bool_new:N \l_expx_pbclosed_bool
+\bool_new:N \l_expx_hideexp_bool
+\dim_new:N \l_expx_rule_dim
+\dim_new:N \l_expx_pl_dim \dim_new:N \l_expx_pr_dim
+\dim_new:N \l_expx_pt_dim \dim_new:N \l_expx_pb_dim
+\dim_new:N \l_expx_indent_dim
+\dim_new:N \l_expx_margin_dim
+\dim_new:N \l_expx_sep_dim
+\dim_new:N \l_expx_lm_dim \dim_new:N \l_expx_rm_dim
+\dim_const:Nn \c_expx_minsep_dim { 6pt }
+\tl_new:N \l_expx_color_tl
+\tl_new:N \l_expx_fill_tl
+\tl_new:N \l_expx_width_tl
+\tl_new:N \l_expx_align_tl
+\tl_new:N \l_expx_lalign_tl
+\tl_new:N \l_expx_dalign_tl
+\tl_new:N \l_expx_lstyle_tl \tl_new:N \l_expx_dstyle_tl
+
+\bool_set_true:N \l_expx_border_bool
+\bool_set_false:N \l_expx_dashed_bool
+\bool_set_false:N \l_expx_pbclosed_bool
+\bool_set_false:N \l_expx_hideexp_bool
+\dim_set:Nn \l_expx_rule_dim { 0.6pt }
+\dim_set:Nn \l_expx_pl_dim { 4pt }
+\dim_set:Nn \l_expx_pr_dim { 4pt }
+\dim_set:Nn \l_expx_pt_dim { 4pt }
+\dim_set:Nn \l_expx_pb_dim { 4pt }
+\dim_set:Nn \l_expx_indent_dim { \parindent }
+\dim_set:Nn \l_expx_margin_dim { 0pt }
+\dim_set:Nn \l_expx_sep_dim { \c_expx_minsep_dim }
+\tl_set:Nn \l_expx_color_tl { black }
+\tl_set:Nn \l_expx_fill_tl { white }
+\tl_set:Nn \l_expx_width_tl { \linewidth }
+\tl_set:Nn \l_expx_align_tl { left }
+\tl_set:Nn \l_expx_lalign_tl { right }
+\tl_set:Nn \l_expx_dalign_tl { left }
+\tl_set:Nn \l_expx_lstyle_tl { \footnotesize }
+\tl_set:Nn \l_expx_dstyle_tl { \footnotesize \itshape }
+
+\cs_new_protected:Npn \expx_align_choice:N #1
+  {
+    \int_case:nn { \int_mod:nn { \l_keys_choice_int } { 3 } }
+      {
+        { 1 } { \tl_set:Nn #1 { left } }
+        { 2 } { \tl_set:Nn #1 { center } }
+        { 0 } { \tl_set:Nn #1 { right } }
+      }
+  }
+\keys_define:nn { expandtex / box }
+  {
+    border .choices:nn = { true, yes, false, no }
+      {
+        \int_compare:nNnTF { \l_keys_choice_int } < { 3 }
+          { \bool_set_true:N \l_expx_border_bool }
+          { \bool_set_false:N \l_expx_border_bool }
+      },
+    border .default:n = { true },
+    thickness .dim_set:N = \l_expx_rule_dim,
+    color .tl_set:N = \l_expx_color_tl,
+    background .tl_set:N = \l_expx_fill_tl,
+    page-break .choices:nn = { open, closed }
+      {
+        \int_compare:nNnTF { \l_keys_choice_int } = { 2 }
+          { \bool_set_true:N \l_expx_pbclosed_bool }
+          { \bool_set_false:N \l_expx_pbclosed_bool }
+      },
+    style .choices:nn = { solid, dashed }
+      {
+        \int_if_even:nTF { \l_keys_choice_int }
+          { \bool_set_true:N \l_expx_dashed_bool }
+          { \bool_set_false:N \l_expx_dashed_bool }
+      },
+    padding .code:n =
+      {
+        \dim_set:Nn \l_expx_pl_dim {#1} \dim_set:Nn \l_expx_pr_dim {#1}
+        \dim_set:Nn \l_expx_pt_dim {#1} \dim_set:Nn \l_expx_pb_dim {#1}
+      },
+    padding-left .dim_set:N = \l_expx_pl_dim,
+    padding-right .dim_set:N = \l_expx_pr_dim,
+    padding-top .dim_set:N = \l_expx_pt_dim,
+    padding-bottom .dim_set:N = \l_expx_pb_dim,
+    par-indent .dim_set:N = \l_expx_indent_dim,
+    width .tl_set:N = \l_expx_width_tl,
+    align .choices:nn = { left, center, right }
+      { \expx_align_choice:N \l_expx_align_tl },
+    margin .dim_set:N = \l_expx_margin_dim,
+    spacing .code:n =
+      {
+        \dim_compare:nNnTF { #1 } < { \c_expx_minsep_dim }
+          {
+            \expx_warn:nnn { spacing-minimum } {#1} { \dim_use:N \c_expx_minsep_dim }
+            \dim_set:Nn \l_expx_sep_dim { \c_expx_minsep_dim }
+          }
+          { \dim_set:Nn \l_expx_sep_dim {#1} }
+      },
+    label-align .choices:nn = { left, center, right }
+      { \expx_align_choice:N \l_expx_lalign_tl },
+    label-style .tl_set:N = \l_expx_lstyle_tl,
+    detail-label-style .tl_set:N = \l_expx_dstyle_tl,
+    detail-label-align .choices:nn = { left, center, right }
+      { \expx_align_choice:N \l_expx_dalign_tl },
+    hide-in-expanded .bool_set:N = \l_expx_hideexp_bool,
+    hide-in-expanded .default:n = { true },
+  }
+\NewDocumentCommand \expxconfig { m } { \keys_set:nn { expandtex / box } {#1} }
+
+%----------------------------------------------------------------------
+% Data written by the expanded run (<jobname>.expx)
+%----------------------------------------------------------------------
+\iow_new:N \g_expx_out_iow
+\cs_new:Npn \expx_pg: { \exp_not:N \int_use:N \exp_not:N \c@page }
+\cs_new_protected:Npn \expx_write:n #1
+  {
+    \bool_if:nT { \g_expx_lua_bool && \g_expx_isexp_bool }
+      {
+        \tl_set:Nx \l_tmpa_tl {#1}
+        \exp_args:NNV \iow_shipout_x:Nn \g_expx_out_iow \l_tmpa_tl
+      }
+  }
+
+%----------------------------------------------------------------------
+% Boxes
+%----------------------------------------------------------------------
+\int_new:N \g_expx_boxdepth_int
+\tl_new:N \l_expx_bid_tl
+\tl_new:N \l_expx_bparent_tl
+\bool_new:N \l_expx_vis_bool
+\tl_new:N \l_expx_crgb_tl \tl_new:N \l_expx_frgb_tl
+\tl_new:N \l_expx_lr_tl \tl_new:N \l_expx_ln_tl \tl_new:N \l_expx_lc_tl
+\tl_new:N \l_expx_single_tl
+
+\tl_new:N \l_expx_hid_tl
+\cs_new_protected:Npn \expx_label_line:
+  {
+    \tl_if_eq:NnF \g_expx_mode_tl { expanded }
+      {
+        % no label when nothing is hidden inside the box in this PDF
+        \expx_luaval:nN { expx.boxhidden(\l_expx_bid_tl) } \l_expx_hid_tl
+        \tl_if_eq:NnT \l_expx_hid_tl { 1 } { \expx_label_line_print: }
+      }
+  }
+\cs_new_protected:Npn \expx_label_line_print:
+  {
+        \expx_luaval:nN { expx.boxrange(\l_expx_bid_tl) } \l_expx_lr_tl
+        \expx_luaval:nN { expx.boxn(\l_expx_bid_tl) } \l_expx_ln_tl
+        \par \nobreak
+        \noindent
+        \hbox_to_wd:nn { \linewidth }
+          {
+            \tl_if_eq:NnF \l_expx_lalign_tl { left } { \hfil }
+            \l_expx_lstyle_tl
+            \tl_if_in:NnTF \l_expx_lr_tl { - }
+              { \tl_set:Nn \l_expx_single_tl { } }
+              { \tl_set:Nn \l_expx_single_tl { 1 } }
+            \tl_if_eq:NnTF \g_expx_mode_tl { marked }
+              {
+                \expx_luaval:nN { expx.boxclosed(\l_expx_bid_tl,"\g_expx_and_tl") } \l_expx_lc_tl
+                \use:c { expx_t_boxlabelm \l_expx_single_tl :nnn }
+                  { \l_expx_lr_tl } { \l_expx_ln_tl } { \l_expx_lc_tl }
+              }
+              {
+                \use:c { expx_t_boxlabel \l_expx_single_tl :nnn }
+                  { \l_expx_lr_tl } { \l_expx_ln_tl } { \l_expx_lc_tl }
+              }
+            \tl_if_eq:NnF \l_expx_lalign_tl { right } { \hfil }
+          }
+        \par \nobreak \vskip 2pt \nobreak
+  }
+
+\cs_new_protected:Npn \expx_color_rgb:nN #1#2
+  {
+    \colorlet { expx@tmpcolor } {#1}
+    \convertcolorspec { named } { expx@tmpcolor } { rgb } #2
+  }
+
+% A box is not a container: the text flows across real pages inside an
+% indented list. Two invisible markers (open/close) let Lua draw the
+% frame at \shipout (see expandtex.lua).
+\cs_new_protected:Npn \expx_box_open:n #1
+  {
+    \par
+    \group_begin:
+    \keys_set:nn { expandtex / box } {#1}
+    \int_gincr:N \g_expx_boxdepth_int
+    \expx_luaval:nN { expx.bbegin() } \l_expx_bid_tl
+    \expx_luaval:nN { expx.bparent() } \l_expx_bparent_tl
+    \bool_set:Nn \l_expx_vis_bool
+      { ! ( \g_expx_isexp_bool && \l_expx_hideexp_bool ) }
+    \bool_if:NTF \l_expx_vis_bool
+      {
+        \addvspace { \l_expx_sep_dim }
+        % side margins for width/alignment/indent
+        \dim_set:Nn \l_tmpa_dim { \linewidth - \dim_eval:n { \l_expx_width_tl } }
+        \dim_compare:nNnT { \l_tmpa_dim } < { 0pt } { \dim_zero:N \l_tmpa_dim }
+        \tl_if_eq:NnTF \l_expx_align_tl { center }
+          { \dim_set:Nn \l_expx_lm_dim { \l_tmpa_dim / 2 } }
+          {
+            \tl_if_eq:NnTF \l_expx_align_tl { right }
+              { \dim_set_eq:NN \l_expx_lm_dim \l_tmpa_dim }
+              { \dim_zero:N \l_expx_lm_dim }
+          }
+        \dim_set:Nn \l_expx_rm_dim { \l_tmpa_dim - \l_expx_lm_dim }
+        \dim_add:Nn \l_expx_lm_dim { \l_expx_margin_dim }
+        \dim_sub:Nn \l_expx_rm_dim { \l_expx_margin_dim }
+        \dim_compare:nNnT { \l_expx_rm_dim } < { 0pt } { \dim_zero:N \l_expx_rm_dim }
+        \expx_color_rgb:nN { \l_expx_color_tl } \l_expx_crgb_tl
+        \expx_color_rgb:nN { \l_expx_fill_tl } \l_expx_frgb_tl
+        \expx_lua:n
+          {
+            expx.bopen
+              (
+                \l_expx_bid_tl ,
+                \dim_to_decimal_in_sp:n { \@totalleftmargin + \l_expx_lm_dim } ,
+                \dim_to_decimal_in_sp:n { \linewidth - \l_expx_lm_dim - \l_expx_rm_dim } ,
+                \dim_to_decimal_in_sp:n { \l_expx_rule_dim } ,
+                "\l_expx_crgb_tl" , "\l_expx_frgb_tl" ,
+                \bool_if:NTF \l_expx_dashed_bool { 1 } { 0 } ,
+                \bool_if:NTF \l_expx_border_bool { 1 } { 0 } ,
+                \dim_to_decimal_in_sp:n { \linewidth } ,
+                \dim_to_decimal_in_sp:n { \l_expx_lm_dim } ,
+                \dim_to_decimal_in_sp:n { \l_expx_rm_dim } ,
+                \dim_to_decimal_in_sp:n { \l_expx_pl_dim } ,
+                \dim_to_decimal_in_sp:n { \l_expx_pr_dim } ,
+                \dim_to_decimal_in_sp:n { \l_expx_pt_dim } ,
+                \dim_to_decimal_in_sp:n { \l_expx_pb_dim } ,
+                \bool_if:NTF \l_expx_pbclosed_bool { 1 } { 0 }
+              )
+          }
+        \expx_lua:n { expx.marker(0, \l_expx_bid_tl) }
+        \nobreak
+        \expx_write:n { B \c_space_tl \l_expx_bid_tl \c_space_tl \l_expx_bparent_tl \c_space_tl \expx_pg: }
+        \nobreak
+        \vskip \l_expx_pt_dim
+        \nobreak
+        \dim_set_eq:NN \l_expx_ls_dim \labelsep
+        \list { }
+          {
+            \leftmargin = \dim_eval:n { \l_expx_lm_dim + \l_expx_pl_dim }
+            \rightmargin = \dim_eval:n { \l_expx_rm_dim + \l_expx_pr_dim }
+            \listparindent = \l_expx_indent_dim
+            \itemindent = 0pt \labelwidth = 0pt \labelsep = 0pt
+            \topsep = 0pt \partopsep = 0pt \parsep = 0pt \itemsep = 0pt
+          }
+        \item \relax
+        % restore the document's \labelsep for environments inside the box (amsthm proof: "Proof. text")
+        \dim_set_eq:NN \labelsep \l_expx_ls_dim
+        \expx_label_line:
+      }
+      {
+        \expx_lua:n { expx.bhidden(\l_expx_bid_tl) }
+        \expx_write:n { B \c_space_tl \l_expx_bid_tl \c_space_tl \l_expx_bparent_tl \c_space_tl \expx_pg: }
+      }
+  }
+
+\cs_new_protected:Npn \expx_box_close:
+  {
+    \bool_if:NT \l_expx_vis_bool { \expx_label_line: }
+    \expx_write:n { b \c_space_tl \l_expx_bid_tl \c_space_tl \expx_pg: }
+    \par
+    \bool_if:NT \l_expx_vis_bool
+      {
+        \nobreak
+        \vskip \l_expx_pb_dim
+        \nobreak
+        \expx_lua:n { expx.marker(1, \l_expx_bid_tl) }
+        \endlist
+        \addvspace { \l_expx_sep_dim }
+      }
+    \expx_lua:n { expx.bend() }
+    \int_gdecr:N \g_expx_boxdepth_int
+    \group_end:
+  }
+
+\NewDocumentEnvironment { expbox } { O{} }
+  { \expx_box_open:n {#1} }
+  { \expx_box_close: }
+
+%----------------------------------------------------------------------
+% Automatic boxes per division (option boxes=section,...)
+%----------------------------------------------------------------------
+\seq_new:N \g_expx_autolev_seq
+\cs_new_protected:Npn \expx_auto_close_to:n #1
+  {
+    \seq_if_empty:NF \g_expx_autolev_seq
+      {
+        \seq_get_right:NN \g_expx_autolev_seq \l_tmpa_tl
+        \int_compare:nNnF { \l_tmpa_tl } < { #1 }
+          {
+            \seq_gpop_right:NN \g_expx_autolev_seq \l_tmpa_tl
+            \expx_box_close:
+            \expx_auto_close_to:n {#1}
+          }
+      }
+  }
+\bool_new:N \g_expx_noauto_bool
+\cs_new_protected:Npn \expx_auto_open:n #1
+  {
+    \bool_if:NF \g_expx_noauto_bool
+      {
+        \expx_auto_close_to:n {#1}
+        \expx_box_open:n { }
+        \seq_gput_right:Nn \g_expx_autolev_seq {#1}
+      }
+  }
+\AddToHook { env/thebibliography/begin } { \bool_gset_true:N \g_expx_noauto_bool }
+\AddToHook { env/thebibliography/end } { \bool_gset_false:N \g_expx_noauto_bool }
+\AddToHook { cmd/tableofcontents/before } { \bool_gset_true:N \g_expx_noauto_bool }
+\AddToHook { cmd/tableofcontents/after } { \bool_gset_false:N \g_expx_noauto_bool }
+\AddToHook { cmd/listoffigures/before } { \bool_gset_true:N \g_expx_noauto_bool }
+\AddToHook { cmd/listoffigures/after } { \bool_gset_false:N \g_expx_noauto_bool }
+\AddToHook { cmd/listoftables/before } { \bool_gset_true:N \g_expx_noauto_bool }
+\AddToHook { cmd/listoftables/after } { \bool_gset_false:N \g_expx_noauto_bool }
+\cs_new_protected:Npn \expx_hook_division:Nn #1#2
+  {
+    \cs_if_exist:NT #1
+      {
+        \cs_gset_eq:cN { expx_orig_ \cs_to_str:N #1 } #1
+        \cs_gset_protected:Npx #1
+          {
+            \exp_not:N \expx_auto_open:n {#2}
+            \exp_not:c { expx_orig_ \cs_to_str:N #1 }
+          }
+      }
+  }
+\cs_new_protected:Npn \expx_hook_divisions:
+  {
+    \clist_map_inline:Nn \g_expx_auto_clist
+      {
+        \str_case:nnF {##1}
+          {
+            { chapter }       { \expx_hook_division:Nn \chapter 1 }
+            { section }       { \expx_hook_division:Nn \section 2 }
+            { subsection }    { \expx_hook_division:Nn \subsection 3 }
+            { subsubsection } { \expx_hook_division:Nn \subsubsection 4 }
+          }
+          { \expx_error:nnn { unknown-box-level } {##1} { } }
+      }
+  }
+
+%----------------------------------------------------------------------
+% Expandable environments: bracket parsing  [{Title}, exptype, state=open]
+%----------------------------------------------------------------------
+\clist_new:N \g_expx_envs_clist
+\clist_gset:Nn \g_expx_envs_clist
+  {
+    theorem, lemma, proposition, corollary, definition, remark, example,
+    proof, claim, conjecture, notation, property, fact, observation,
+    exercise, problem, solution, note, axiom, assumption, hypothesis
+  }
+\clist_new:N \g_expx_user_clist
+\NewDocumentCommand \expxenv { m }
+  { \clist_gput_right:Nn \g_expx_user_clist {#1} }
+
+\bool_new:N \l_expx_exptype_bool
+\bool_new:N \l_expx_exptypeval_bool
+\bool_new:N \l_expx_hasstate_bool
+\bool_new:N \l_expx_open_bool
+\bool_new:N \l_expx_hastitle_bool
+\bool_new:N \l_expx_hidden_bool
+\tl_new:N \l_expx_env_tl
+\tl_new:N \l_expx_raw_tl
+\tl_new:N \l_expx_title_tl
+\tl_new:N \l_expx_unknown_tl
+\tl_new:N \l_expx_exptypeval_tl
+\tl_new:N \l_expx_state_tl
+\cs_new_protected:Npn \expx_state_set:
+  {
+    \bool_set_true:N \l_expx_hasstate_bool
+    \tl_set_eq:NN \l_expx_state_tl \l_tmpb_tl
+  }
+\tl_new:N \l_expx_kind_tl
+\tl_new:N \l_expx_did_tl
+\box_new:N \l_expx_trash_box
+\int_new:N \g_expx_ignored_int
+
+% -- item parser, token by token (a braced title is not split)
+\cs_new_protected:Npn \expx_parse:n #1 { \expx_loop: #1 , \q_stop }
+\cs_new_protected:Npn \expx_loop:
+  {
+    \peek_meaning:NTF \q_stop
+      { \expx_loop_end:w }
+      {
+        \peek_catcode:NTF \c_group_begin_token
+          { \expx_title:n }
+          { \expx_opt:w }
+      }
+  }
+\cs_new:Npn \expx_loop_end:w \q_stop { }
+\cs_new_protected:Npn \expx_title:n #1
+  {
+    \tl_set:Nn \l_expx_title_tl {#1}
+    \bool_set_true:N \l_expx_hastitle_bool
+    \peek_charcode_remove:NTF , { \expx_loop: } { \expx_loop: }
+  }
+\cs_new_protected:Npn \expx_opt:w #1 ,
+  {
+    \expx_handle:n {#1}
+    \expx_loop:
+  }
+\cs_new_protected:Npn \expx_handle:n #1
+  {
+    \tl_set:Nn \l_tmpa_tl {#1}
+    \tl_trim_spaces:N \l_tmpa_tl
+    \tl_if_empty:NF \l_tmpa_tl
+      {
+        \tl_if_eq:NnTF \l_tmpa_tl { exptype }
+          { \bool_set_true:N \l_expx_exptype_bool }
+          {
+            \tl_if_in:NnTF \l_tmpa_tl { = }
+              { \exp_after:wN \expx_kv:w \l_tmpa_tl \q_stop }
+              { \tl_put_right:Nx \l_expx_unknown_tl { \tl_if_empty:NF \l_expx_unknown_tl { ,~ } \l_tmpa_tl } }
+          }
+      }
+  }
+\cs_new_protected:Npn \expx_kv:w #1 = #2 \q_stop
+  {
+    \tl_set:Nn \l_tmpa_tl {#1} \tl_trim_spaces:N \l_tmpa_tl
+    \tl_set:Nn \l_tmpb_tl {#2} \tl_trim_spaces:N \l_tmpb_tl
+    \tl_if_eq:NnTF \l_tmpa_tl { exptype }
+      {
+        \bool_set_true:N \l_expx_exptype_bool
+        \bool_set_true:N \l_expx_exptypeval_bool
+        \tl_set_eq:NN \l_expx_exptypeval_tl \l_tmpb_tl
+      }
+      {
+        \tl_if_eq:NnTF \l_tmpa_tl { state }
+          { \expx_state_set: }
+          { \tl_put_right:Nx \l_expx_unknown_tl { \tl_if_empty:NF \l_expx_unknown_tl { ,~ } \l_tmpa_tl } }
+      }
+  }
+
+% -- start and end of the environment (replace \lemma, \endlemma, etc.)
+\cs_new_protected:Npn \expx_wrap:n #1
+  {
+    \cs_gset_eq:cc { expx_o_ #1 } { #1 }
+    \cs_gset_eq:cc { expx_oe_ #1 } { end #1 }
+    \cs_gset_protected:cpn { #1 } { \expx_begin:n {#1} }
+    \cs_gset_protected:cpn { end #1 } { \expx_end:n {#1} }
+  }
+\cs_new_protected:Npn \expx_begin:n #1
+  {
+    \tl_set:Nn \l_expx_env_tl {#1}
+    \peek_charcode:NTF [ { \expx_begin_get:w } { \expx_begin_run:n { } }
+  }
+\cs_new_protected:Npn \expx_begin_get:w [ #1 ] { \expx_begin_run:n {#1} }
+
+\cs_new_protected:Npn \expx_begin_run:n #1
+  {
+    \tl_set:Nn \l_expx_raw_tl {#1}
+    \tl_clear:N \l_expx_title_tl
+    \tl_clear:N \l_expx_unknown_tl
+    \tl_clear:N \l_expx_exptypeval_tl
+    \tl_clear:N \l_expx_state_tl
+    \bool_set_false:N \l_expx_exptype_bool
+    \bool_set_false:N \l_expx_exptypeval_bool
+    \bool_set_false:N \l_expx_hasstate_bool
+    \bool_set_false:N \l_expx_hastitle_bool
+    \bool_set_false:N \l_expx_open_bool
+    \tl_if_empty:nF {#1} { \expx_parse:n {#1} }
+    \bool_if:NTF \l_expx_exptype_bool
+      { \expx_begin_exp: }
+      { \expx_begin_plain: }
+  }
+
+\cs_new_protected:Npn \expx_run_orig_plain:
+  {
+    \tl_if_empty:NTF \l_expx_raw_tl
+      { \use:c { expx_o_ \l_expx_env_tl } }
+      {
+        \tl_set:Nx \l_tmpb_tl
+          { \exp_not:c { expx_o_ \l_expx_env_tl } [ \exp_not:V \l_expx_raw_tl ] }
+        \l_tmpb_tl
+      }
+  }
+\cs_new_protected:Npn \expx_run_orig_exp:
+  {
+    \bool_if:NTF \l_expx_hastitle_bool
+      {
+        \tl_set:Nx \l_tmpb_tl
+          { \exp_not:c { expx_o_ \l_expx_env_tl } [ \exp_not:V \l_expx_title_tl ] }
+        \l_tmpb_tl
+      }
+      { \use:c { expx_o_ \l_expx_env_tl } }
+  }
+
+\cs_new_protected:Npn \expx_begin_plain:
+  {
+    \tl_set:Nn \l_expx_kind_tl { plain }
+    \bool_if:NT \l_expx_hasstate_bool
+      { \expx_error:nnn { state-without-exptype } { \l_expx_env_tl } { } }
+    \expx_run_orig_plain:
+  }
+
+\cs_new_protected:Npn \expx_begin_exp:
+  {
+    % syntax errors, always with fix instructions
+    \bool_if:NT \l_expx_exptypeval_bool
+      { \expx_error:nnn { exptype-value } { \l_expx_exptypeval_tl } { } }
+    \tl_if_empty:NF \l_expx_unknown_tl
+      { \expx_error:nnn { unknown-option } { \l_expx_unknown_tl } { \l_expx_env_tl } }
+    \bool_if:NT \l_expx_hasstate_bool
+      {
+        \tl_if_eq:NnTF \l_expx_state_tl { open }
+          { \bool_set_true:N \l_expx_open_bool }
+          {
+            \tl_if_eq:NnF \l_expx_state_tl { closed }
+              { \expx_error:nnn { invalid-state } { \l_expx_state_tl } { \l_expx_env_tl } }
+          }
+      }
+    % rule: every expandable environment must be inside a box (all modes)
+    \int_compare:nNnT { \g_expx_boxdepth_int } = { 0 }
+      { \expx_error:nnn { outside-box } { \l_expx_env_tl } { } }
+    \expx_luaval:nN { expx.dbegin(\bool_if:NTF \l_expx_open_bool {1}{0}) } \l_expx_did_tl
+    % the output decides the state; output wins over state=open (with a warning at the end)
+    \bool_if:NTF \l_expx_hidden_bool
+      { \tl_set:Nn \l_expx_kind_tl { nest } }
+      {
+        \tl_if_eq:NnTF \g_expx_mode_tl { collapsed }
+          {
+            \tl_set:Nn \l_expx_kind_tl { hide }
+            \bool_if:NT \l_expx_open_bool { \int_gincr:N \g_expx_ignored_int }
+          }
+          {
+            \tl_if_eq:NnTF \g_expx_mode_tl { marked }
+              {
+                \bool_if:NTF \l_expx_open_bool
+                  { \tl_set:Nn \l_expx_kind_tl { show } }
+                  { \tl_set:Nn \l_expx_kind_tl { hide } }
+              }
+              { \tl_set:Nn \l_expx_kind_tl { show } }
+          }
+      }
+    \par
+    \tl_if_eq:NnT \g_expx_mode_tl { expanded }
+      {
+        \expx_luaval:nN { expx.dinfo() } \l_tmpa_tl
+        \expx_write:n { D \c_space_tl \l_expx_did_tl \c_space_tl \l_tmpa_tl \c_space_tl \expx_pg: }
+      }
+    \tl_if_eq:NnT \l_expx_kind_tl { hide } { \expx_hide_start: }
+    \expx_run_orig_exp:
+  }
+
+% collapsed content: typeset in a discarded box (theorem counters,
+% equation numbering, etc. keep advancing, without "holes")
+\cs_new_protected:Npn \expx_hide_start:
+  {
+    \bool_set_true:N \l_expx_hidden_bool
+    \vbox_set:Nw \l_expx_trash_box
+      \cs_set_eq:NN \clearpage \relax
+      \cs_set_eq:NN \cleardoublepage \relax
+      \cs_set_eq:NN \newpage \relax
+      \cs_set_eq:NN \pagebreak \relax
+      \cs_set_protected:Npn \label ##1 { \expx_hidden_label:n {##1} }
+      \cs_if_exist:NT \ltx@label
+        { \cs_set_protected:Npn \ltx@label ##1 { \expx_hidden_label:n {##1} } }
+    \expx_inline_floats:
+    \cs_set_protected:Npn \addcontentsline ##1##2##3 { }
+  }
+% figures and tables inside boxes (any mode): instead of floating they stay
+% in line, at the source position. Numbering, \caption and \label stay correct.
+\cs_new_protected:Npn \expx_inline_floats:
+  {
+    \cs_set_protected:Npn \@xfloat ##1 [ ##2 ]
+      { \par \group_begin: \cs_set:Npn \@captype {##1} \@parboxrestore \normalsize }
+    \cs_set_protected:Npn \@xdblfloat ##1 [ ##2 ]
+      { \par \group_begin: \cs_set:Npn \@captype {##1} \@parboxrestore \normalsize }
+    \cs_set_protected:Npn \end@float { \par \group_end: }
+    \cs_set_protected:Npn \end@dblfloat { \par \group_end: }
+  }
+\cs_new_protected:Npn \expx_hidden_label:n #1
+  {
+    \group_begin:
+      \cs_set_eq:NN \protect \@unexpandable@protect
+      \iow_now:Nx \@auxout
+        {
+          \token_to_str:N \newlabel {#1} { { \@currentlabel } { \expx_lpage:n {#1} } }
+          \token_to_str:N \expx@hidlabel {#1}
+        }
+    \group_end:
+  }
+\cs_new_protected:cpn { expx@hidlabel } #1
+  { \cs_gset:cpn { expx@hid@ #1 } { } }
+\cs_new:Npn \expx_lpage:n #1
+  {
+    \bool_if:NTF \g_expx_lua_bool
+      { \directlua { expx.lpage("\luaescapestring{\tl_to_str:n{#1}}") } }
+      { ?? }
+  }
+
+% label at the point where the collapsed section would be
+\tl_new:N \l_expx_dr_tl \tl_new:N \l_expx_dn_tl
+\cs_new_protected:Npn \expx_detail_label:
+  {
+    \expx_luaval:nN { expx.drange(\l_expx_did_tl) } \l_expx_dr_tl
+    \expx_luaval:nN { expx.dn(\l_expx_did_tl) } \l_expx_dn_tl
+    \par \addvspace { 2pt }
+    \noindent
+    \hbox_to_wd:nn { \linewidth }
+      {
+        \tl_if_eq:NnF \l_expx_dalign_tl { left } { \hfil }
+        \l_expx_dstyle_tl
+        \tl_if_in:NnTF \l_expx_dr_tl { - }
+          { \tl_set:Nn \l_expx_single_tl { } }
+          { \tl_set:Nn \l_expx_single_tl { 1 } }
+        \tl_set_eq:NN \l_tmpa_tl \l_expx_title_tl
+        \tl_if_empty:NT \l_tmpa_tl
+          {
+            \cs_if_exist:cT { expx_name_ \l_expx_env_tl : }
+              { \tl_set:Nn \l_tmpa_tl { \use:c { expx_name_ \l_expx_env_tl : } } }
+          }
+        \tl_if_empty:NTF \l_tmpa_tl
+          { \use:c { expx_t_boxlabel \l_expx_single_tl :nnn } { \l_expx_dr_tl } { \l_expx_dn_tl } { } }
+          { \use:c { expx_t_detlabel \l_expx_single_tl :nnn } { \l_tmpa_tl } { \l_expx_dr_tl } { \l_expx_dn_tl } }
+        \tl_if_eq:NnF \l_expx_dalign_tl { right } { \hfil }
+      }
+    \par \addvspace { 2pt }
+  }
+
+\cs_new_protected:Npn \expx_end:n #1
+  {
+    \tl_if_eq:NnTF \l_expx_kind_tl { plain }
+      { \use:c { expx_oe_ #1 } }
+      {
+        \tl_if_eq:NnTF \l_expx_kind_tl { hide }
+          {
+            \use:c { expx_oe_ #1 }
+            \vbox_set_end:
+            \expx_detail_label:
+          }
+          { \use:c { expx_oe_ #1 } }
+        \tl_if_eq:NnT \g_expx_mode_tl { expanded }
+          { \expx_write:n { d \c_space_tl \l_expx_did_tl \c_space_tl \expx_pg: } }
+        \expx_lua:n { expx.dend() }
+      }
+  }
+
+%----------------------------------------------------------------------
+% References to collapsed sections
+%----------------------------------------------------------------------
+\NewDocumentCommand \expxref { m }
+  {
+    \bool_lazy_and:nnTF
+      { \cs_if_exist_p:c { expx@hid@ #1 } }
+      { ! \g_expx_isexp_bool }
+      { \expx_t_ref:nnn { \pageref {#1} }
+          { \cs_if_exist:NTF \hyperref { \ref* {#1} } { \ref {#1} } } { } }
+      { \ref {#1} }
+  }
+
+%----------------------------------------------------------------------
+% Initialization (\begin{document}) and finalization
+%----------------------------------------------------------------------
+% Back-references of the bibliography (backref package / hyperref pagebackref):
+% the expanded run records where each work is cited (K lines); the collapsed and marked
+% runs ignore their own citations and replay those of the expanded PDF, so the
+% "cited on page" list always refers to the expanded PDF.
+\cs_new_protected:Npn \expx_patch_backref_exp:
+  {
+    \cs_if_exist:NT \Hy@backout
+      {
+        \cs_gset_eq:NN \expx_orig_backout \Hy@backout
+        \cs_gset_protected:Npn \Hy@backout ##1
+          {
+            \expx_orig_backout {##1}
+            \expx_write:n { K \c_space_tl \tl_to_str:n {##1} \c_space_tl \expx_pg: }
+          }
+      }
+  }
+\cs_new_protected:Npn \expx_br_write:nn #1#2
+  {
+    \tex_immediate:D \tex_write:D \@auxout
+      { \token_to_str:N \@writefile {brf}
+          { \token_to_str:N \backcite {#1} { {#2} {(document)} {Doc-Start} } } }
+  }
+\cs_new_protected:Npn \expx_patch_backref:
+  {
+    \cs_if_exist:NT \Hy@backout
+      {
+        \cs_gset_protected:Npn \Hy@backout ##1 { }
+        \expx_lua:n { expx.replaybr() }
+        \cs_if_exist:NT \backref
+          { \tl_gput_right:Nn \backref { \expx_t_backref:nnn { } { } { } } }
+      }
+  }
+
+\cs_new_protected:Npn \expx_patch_pageref:
+  { \cs_gset:Npn \pageref ##1 { \expx_lpage:n {##1} } }
+\cs_new_protected:Npn \expx_patch_label:
+  {
+    \cs_gset_eq:NN \expx_orig_label \label
+    \cs_gset_protected:Npn \label ##1
+      {
+        \expx_orig_label {##1}
+        \expx_write:n { L \c_space_tl \tl_to_str:n {##1} \c_space_tl \expx_pg: }
+      }
+    % amsmath uses \ltx@label inside equation, align, etc.
+    \cs_if_exist:NT \ltx@label
+      {
+        \cs_gset_eq:NN \expx_orig_ltxlabel \ltx@label
+        \cs_gset_protected:Npn \ltx@label ##1
+          {
+            \expx_orig_ltxlabel {##1}
+            \expx_write:n { L \c_space_tl \tl_to_str:n {##1} \c_space_tl \expx_pg: }
+          }
+      }
+  }
+% \l_tmpa_tl holds the language name; true if it contains any of the fragments
+\prg_new_protected_conditional:Npnn \expx_lang_is:n #1 { T, F, TF }
+  {
+    \bool_set_false:N \l_tmpb_bool
+    \clist_map_inline:nn {#1}
+      {
+        \exp_args:NV \str_if_in:nnT \l_tmpa_tl {##1}
+          { \bool_set_true:N \l_tmpb_bool \clist_map_break: }
+      }
+    \bool_if:NTF \l_tmpb_bool { \prg_return_true: } { \prg_return_false: }
+  }
+\tl_new:N \l_expx_langcode_tl
+\cs_new_protected:Npn \expx_lang_try:nn #1#2
+  {
+    \tl_if_eq:NnT \l_expx_langcode_tl { ? }
+      { \expx_lang_is:nT {#1} { \tl_set:Nn \l_expx_langcode_tl {#2} } }
+  }
+\cs_new_protected:Npn \expx_init:
+  {
+    % text language: language=<code or TeX language name> forces it; auto follows \languagename
+    % (babel/polyglossia); without babel: English. Any TeX language is accepted; one without built-in
+    % texts (built in: en, es, fr, de, it, pt) uses English and warns.
+    \tl_if_eq:NnTF \g_expx_lang_tl { auto }
+      {
+        \cs_if_exist:NTF \languagename
+          { \tl_set:Nx \l_tmpa_tl { \languagename } }
+          { \tl_set:Nn \l_tmpa_tl { en } }
+      }
+      { \tl_set:Nx \l_tmpa_tl { \tl_to_str:N \g_expx_lang_tl } }
+    \tl_set:Nx \l_tmpa_tl { \tl_to_str:N \l_tmpa_tl }
+    \tl_set:Nx \l_tmpa_tl { \tl_lower_case:n { \l_tmpa_tl } }
+    \tl_set:Nn \l_expx_langcode_tl { ? }
+    \cs_if_exist:cT { expx_defaults_ \l_tmpa_tl : }
+      { \tl_set_eq:NN \l_expx_langcode_tl \l_tmpa_tl }
+    \expx_lang_try:nn { english , american , british , canadian , australian , newzealand , usenglish , ukenglish } { en }
+    \expx_lang_try:nn { spanish , espanol , mexican , argentin } { es }
+    \expx_lang_try:nn { french , francais , acadian , canadien } { fr }
+    \expx_lang_try:nn { german , austrian , swiss } { de }
+    \expx_lang_try:nn { italian } { it }
+    \expx_lang_try:nn { portuguese , portugues , brazilian , brazil , portuges } { pt }
+    \tl_if_eq:NnT \l_expx_langcode_tl { ? }
+      {
+        \tl_set:Nn \l_expx_langcode_tl { en }
+        \expx_warn:nnn { unknown-language } { \l_tmpa_tl } { }
+      }
+    \use:c { expx_defaults_ \l_expx_langcode_tl : }
+    \tl_if_empty:NF \g_expx_badmode_tl
+      { \expx_warn:nnn { invalid-output } { \g_expx_badmode_tl } { } }
+    \tl_if_empty:NF \g_expx_needlua_tl
+      { \expx_warn:nnn { needs-lua } { \g_expx_needlua_tl } { } }
+    \bool_if:NT \g_expx_compat_bool { \expx_warn:nnn { compat } { } { } }
+    % expandable environments
+    \clist_map_inline:Nn \g_expx_envs_clist
+      { \cs_if_exist:cT {##1} { \expx_wrap:n {##1} } }
+    \clist_map_inline:Nn \g_expx_user_clist
+      {
+        \cs_if_exist:cTF {##1}
+          { \cs_if_exist:cF { expx_o_ ##1 } { \expx_wrap:n {##1} } }
+          { \expx_error:nnn { undefined-env } {##1} { } }
+      }
+    \expx_hook_divisions:
+    % short form of \expxref: ref-alias=<name> (default xref; none = no alias)
+    \tl_if_eq:NnF \g_expx_refalias_tl { none }
+      {
+        \cs_if_exist:cTF { \g_expx_refalias_tl }
+          { \expx_warn:nnn { alias-defined } { \g_expx_refalias_tl } { } }
+          { \cs_gset_eq:cN { \g_expx_refalias_tl } \expxref }
+      }
+    \bool_if:NT \g_expx_lua_bool
+      {
+        \expx_lua:n { expx.lang="\l_expx_langcode_tl" }
+        \clist_map_inline:Nn \g_expx_envs_clist { \expx_lua:n { expx.regenv("##1") } }
+        \clist_map_inline:Nn \g_expx_user_clist { \expx_lua:n { expx.regenv("##1") } }
+        \expx_lua:n { expx.mode="\g_expx_mode_tl" }
+        \bool_if:NF \g_expx_pdfsuffix_bool { \expx_lua:n { expx.pdfsuffix=false } }
+        \tl_if_eq:NnTF \g_expx_mode_tl { expanded }
+          {
+            \iow_open:Nn \g_expx_out_iow { \c_sys_jobname_str .expx }
+            \expx_patch_label:
+            \expx_patch_backref_exp:
+          }
+          {
+            \expx_lua:n { expx.load("\c_sys_jobname_str.expx") }
+            \expx_patch_pageref:
+            \expx_patch_backref:
+          }
+      }
+  }
+\AtBeginDocument { \expx_init: }
+
+\hook_gput_code:nnn { enddocument } { expandtex }
+  {
+    \expx_auto_close_to:n { 0 }
+    \bool_if:NT \g_expx_lua_bool
+      {
+        \tl_if_eq:NnF \g_expx_mode_tl { expanded }
+          {
+            \expx_luaval:nN { expx.stale() } \l_tmpa_tl
+            \tl_if_eq:NnT \l_tmpa_tl { 2 } { \expx_warn:nnn { data-missing } { } { } }
+            \tl_if_eq:NnT \l_tmpa_tl { 1 } { \expx_warn:nnn { data-stale } { } { } }
+            \expx_luaval:nN { expx.layoutcheck("\expx_layout_sig:") } \l_tmpa_tl
+            \tl_if_eq:NnT \l_tmpa_tl { 1 } { \expx_warn:nnn { layout-differs } { } { } }
+          }
+      }
+    \int_compare:nNnT { \g_expx_ignored_int } > { 0 }
+      { \expx_warn:nnn { state-ignored } { \int_use:N \g_expx_ignored_int } { } }
+  }
+\hook_gput_code:nnn { enddocument/afterlastpage } { expandtex }
+  {
+    \bool_lazy_and:nnT { \g_expx_lua_bool } { \g_expx_isexp_bool }
+      {
+        \expx_luaval:nN { expx.counts() } \l_tmpa_tl
+        \iow_now:Nx \g_expx_out_iow { G \c_space_tl \expx_layout_sig: }
+        \iow_now:Nx \g_expx_out_iow { T \c_space_tl \l_tmpa_tl }
+        \iow_close:N \g_expx_out_iow
+        \expx_lua:n { expx.export("\f@size") }
+      }
+  }
+\endinput

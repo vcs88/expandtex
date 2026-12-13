@@ -1,0 +1,16 @@
+# build products
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.expx
+*.expxp
+*.brf
+*.bbl
+*.blg
+*.pdf
+*.html
+!katex/**
+tests/_work/
+tests/tests/
