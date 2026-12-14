@@ -13,7 +13,7 @@
 -- This work consists of the files expandtex.sty, expandtex.lua, the build and
 -- HTML converter scripts (expandtex-*.lua, .css, .js) and the documentation.
 
--- expandtex-html.lua  --  ExpandTeX 0.5.0
+-- expandtex-html.lua  --  ExpandTeX 0.5.1
 -- Converts a LaTeX document that uses ExpandTeX into an HTML page:
 --   * boxes and expandable sections (exptype) become <section> and <details>
 --   * page markers of the expanded PDF are always visible, with a tick at the break point
@@ -71,7 +71,7 @@ for _, a in ipairs(arg) do
 end
 if opts.help or not docname then
   io.write([[
-expandtex-html 0.5.0 -- LaTeX + ExpandTeX -> HTML
+expandtex-html 0.5.1 -- LaTeX + ExpandTeX -> HTML
 usage: texlua expandtex-html.lua [options] document[.tex]
   --single | --folder | --cdn      one file (default) | html + files folder | CDN for KaTeX
   --math=katex|mathjax|svg         math engine (svg: all math as TeX-made SVG)
@@ -677,7 +677,7 @@ local function add(s) sections[#sections + 1] = s end
 local langattr = lang
 add("<!DOCTYPE html>\n<html lang=\"" .. langattr .. "\">\n<head>\n<meta charset=\"utf-8\">\n")
 add('<meta name="viewport" content="width=device-width, initial-scale=1">\n')
-add('<meta name="generator" content="ExpandTeX 0.5.0">\n')
+add('<meta name="generator" content="ExpandTeX 0.5.1">\n')
 add("<title>" .. D.esc(plain_title()) .. "</title>\n")
 if opts.mode == "folder" then
   ensure_dir(assetdir)

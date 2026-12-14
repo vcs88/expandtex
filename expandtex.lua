@@ -12,7 +12,7 @@
 -- This work consists of the files expandtex.sty, expandtex.lua, the build and
 -- HTML converter scripts (expandtex-*.lua, .css, .js) and the documentation.
 
--- expandtex.lua  (ExpandTeX 0.5.0)
+-- expandtex.lua  (ExpandTeX 0.5.1)
 -- Pagination data of the EXPANDED document and computation of the page ranges
 -- used in the box labels of the collapsed and marked PDFs.
 --

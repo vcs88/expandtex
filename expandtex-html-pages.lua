@@ -1,5 +1,5 @@
 -- expandtex-html-pages.lua
--- ExpandTeX 0.5.0 -- places the page markers of the expanded PDF in the HTML.
+-- ExpandTeX 0.5.1 -- places the page markers of the expanded PDF in the HTML.
 --
 -- Idea: for each page of the expanded PDF, TeX exported (a) how many a-z/0-9
 -- characters (no accents, no math) precede it and (b) the beginning of the

@@ -1,5 +1,5 @@
 -- expandtex-html-tex.lua
--- ExpandTeX 0.5.0 -- LaTeX -> HTML converter: source reading, macros and parser.
+-- ExpandTeX 0.5.1 -- LaTeX -> HTML converter: source reading, macros and parser.
 -- Runs with `texlua` (ships with MiKTeX and TeX Live); needs neither Python nor Node.
 --
 -- Stages of this module:

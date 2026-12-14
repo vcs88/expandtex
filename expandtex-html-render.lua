@@ -1,5 +1,5 @@
 -- expandtex-html-render.lua
--- ExpandTeX 0.5.0 -- LaTeX -> HTML converter: node tree -> HTML tree.
+-- ExpandTeX 0.5.1 -- LaTeX -> HTML converter: node tree -> HTML tree.
 -- Part 1: state, text, styles, commands, math, sections, references.
 -- (environments, boxes, tables and floats are in expandtex-html-env.lua)
 --

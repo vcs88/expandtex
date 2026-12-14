@@ -1,5 +1,5 @@
 -- expandtex-html-dom.lua
--- ExpandTeX 0.5.0 -- HTML element tree, serialization, interface texts and simple JSON.
+-- ExpandTeX 0.5.1 -- HTML element tree, serialization, interface texts and simple JSON.
 local D = {}
 
 ----------------------------------------------------------------------

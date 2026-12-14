@@ -1,5 +1,5 @@
 -- expandtex-html-env.lua
--- ExpandTeX 0.5.0 -- LaTeX -> HTML converter, part 2: environments.
+-- ExpandTeX 0.5.1 -- LaTeX -> HTML converter, part 2: environments.
 -- boxes (expbox), expandable sections (exptype), theorems and proofs, lists,
 -- tables, figures and floating tables, bibliography, reference resolution.
 

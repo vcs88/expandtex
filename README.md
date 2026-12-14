@@ -1,4 +1,4 @@
-# ExpandTeX 0.5.0
+# ExpandTeX 0.5.1
 
 LaTeX package for dense scientific texts: details live in expandable sections, and page
 numbers always refer to the fully expanded PDF. From one `.tex` it builds three PDFs:
