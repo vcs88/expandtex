@@ -79,5 +79,49 @@ for _, t in ipairs(TESTS) do
     end
   end
 end
+
+-- Extra tests that need their own procedure ---------------------------------
+local function runs(name) return next(want) == nil or want[name] end
+local function lualatex(job, extra)
+  local cd = (IS_WIN and "cd /d " or "cd ") .. q(work) .. " && "
+  return sh(cd .. "lualatex -interaction=nonstopmode " .. (job and ("-jobname=" .. job .. " ") or "") .. extra
+    .. (IS_WIN and " >nul 2>nul" or " >/dev/null 2>&1"))
+end
+
+-- test-errors: every invalid use must be reported (the build must FAIL on purpose)
+if runs("test-errors") then
+  print("== test-errors")
+  assert(copy(root .. "/tests/test-errors.tex", work .. "/test-errors.tex"))
+  local okbuild = lualatex(nil, "test-errors")
+  check("test-errors", not okbuild, "build stops with errors, as intended")
+  local log = read(work .. "/test-errors.log") or ""
+  for _, w in ipairs({ 'does not take a value', 'requires "exptype"', "outside a box", 'Invalid value "maybe"',
+      'Unknown option "nonsense"', "doesnotexist" }) do
+    check("test-errors", log:find(w, 1, true) ~= nil, "log reports: " .. w)
+  end
+  local _, n = log:gsub("\n! Package expandtex Error", "")
+  check("test-errors", n == 6, "exactly 6 expandtex errors (" .. n .. ")")
+end
+
+-- test-languages: the six built-in languages (needs pdftotext; skipped without it)
+if runs("test-languages") then
+  print("== test-languages")
+  assert(copy(root .. "/tests/test-languages.tex", work .. "/test-languages.tex"))
+  local have = sh("pdftotext -v" .. (IS_WIN and " >nul 2>nul" or " >/dev/null 2>&1"))
+  local words = { en = "of the expanded version", es = "de la versi", fr = "version d", de = "der erweiterten Fassung",
+    it = "della versione estesa", pt = "da vers" }
+  for _, l in ipairs({ "en", "es", "fr", "de", "it", "pt" }) do
+    local job = "tl-" .. l
+    local ok = true
+    for _ = 1, 2 do ok = lualatex(job, '"\\def\\testlang{' .. l .. '}\\def\\expxoutput{marked}\\input{test-languages}"') and ok end
+    check("test-languages", ok, l .. ": build without LaTeX errors")
+    if have then
+      sh((IS_WIN and "cd /d " or "cd ") .. q(work) .. " && pdftotext " .. job .. "-marked.pdf " .. job .. ".txt")
+      local txt = read(work .. "/" .. job .. ".txt") or ""
+      check("test-languages", txt:find(words[l], 1, true) ~= nil, l .. ': text contains "' .. words[l] .. '"')
+    end
+  end
+  if not have then print("  skip  pdftotext not found: texts not checked") end
+end
 print(string.format("\n%d checks, %d failed", total, fails))
 os.exit(fails == 0 and 0 or 1)
