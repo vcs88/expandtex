@@ -1,0 +1,85 @@
+% ExpandTeX example 2: there are infinitely many primes (Euclid).
+% Build: texlua expandtex-build.lua proof-primes
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[output=expanded, language=en]{expandtex}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\expxconfig{color=blue!60!black, background=blue!4, padding=5pt}
+
+\title{There are infinitely many primes}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{expbox}
+\begin{theorem}[Euclid]\label{thm:euclid}
+There are infinitely many prime numbers.
+\end{theorem}
+
+\begin{proof}
+Suppose $p_1,\dots,p_n$ were all the primes, and let
+$N=p_1p_2\cdots p_n+1$. By Lemma~\ref{lem:primedivisor}, $N$ has a prime
+divisor $q$. Then $q=p_i$ for some $i$, so $q$ divides both $N$ and
+$p_1\cdots p_n$, hence it divides their difference, which is $1$. This is
+impossible, so the list of primes cannot be finite.
+\end{proof}
+
+\begin{lemma}[{Every integer $>1$ has a prime divisor}]\label{lem:primedivisor}
+Every integer $n>1$ is divisible by some prime.
+\end{lemma}
+
+\begin{proof}[{Proof of the lemma}, exptype]
+Let $d$ be the smallest divisor of $n$ with $d>1$ (it exists, since $n$
+itself is a divisor $>1$). If $d$ were not prime, it would have a divisor
+$e$ with $1<e<d$; then $e$ would also divide $n$, contradicting the
+minimality of $d$. So $d$ is a prime dividing $n$.
+\end{proof}
+
+\begin{remark}[{A common misconception}]
+The number $N=p_1\cdots p_n+1$ need not be prime itself. For instance
+\[
+  2\cdot3\cdot5\cdot7\cdot11\cdot13+1 = 30031 = 59\cdot 509,
+\]
+and neither $59$ nor $509$ is on the list $2,3,5,7,11,13$. The proof only
+uses that $N$ has \emph{some} prime divisor outside the list.
+\end{remark}
+
+\begin{proof}[{Alternative proof: Euler's product}, exptype]
+Assume there are only finitely many primes $p_1,\dots,p_n$. For each
+$p_i$, the geometric series gives
+$(1-p_i^{-1})^{-1}=\sum_{k\ge0}p_i^{-k}$, all of them absolutely
+convergent. Multiplying these finitely many series and using unique
+factorisation, every positive integer $m$ appears exactly once as a
+product $p_1^{k_1}\cdots p_n^{k_n}$, so
+\[
+  \prod_{i=1}^{n}\frac{1}{1-p_i^{-1}}=\sum_{m\ge1}\frac1m .
+\]
+The left side is a finite real number, while the right side is the
+harmonic series, which diverges (Lemma~\ref{lem:harmonic}). Contradiction.
+\end{proof}
+
+\begin{lemma}[{The harmonic series diverges}]\label{lem:harmonic}
+$\displaystyle\sum_{m=1}^{\infty}\frac1m=\infty$.
+\end{lemma}
+
+\begin{proof}[{Proof of the lemma}, exptype]
+Group the terms in blocks of length $2^{j}$:
+\[
+  1+\frac12+\Bigl(\frac13+\frac14\Bigr)+\Bigl(\frac15+\dots+\frac18\Bigr)+\cdots
+\]
+The block $\frac1{2^j+1}+\dots+\frac1{2^{j+1}}$ has $2^j$ terms, each at
+least $\frac1{2^{j+1}}$, so it is at least $\frac12$. Infinitely many
+blocks, each at least $\frac12$, give an infinite sum.
+\end{proof}
+\end{expbox}
+
+\end{document}

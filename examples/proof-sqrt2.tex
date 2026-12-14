@@ -1,0 +1,74 @@
+% ExpandTeX example 1: irrationality of sqrt(2).
+% Build: texlua expandtex-build.lua proof-sqrt2
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[output=expanded, language=en]{expandtex}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\expxconfig{color=blue!60!black, background=blue!4, padding=5pt}
+
+\title{The irrationality of $\sqrt2$}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{expbox}
+\begin{theorem}\label{thm:sqrt2}
+The number $\sqrt2$ is irrational.
+\end{theorem}
+
+\begin{proof}
+Suppose $\sqrt2=p/q$ with integers $p,q$ having no common factor.
+Squaring gives $p^2=2q^2$, so $p^2$ is even, hence $p$ is even
+(Lemma~\ref{lem:even}). Write $p=2k$. Then $4k^2=2q^2$, that is $q^2=2k^2$,
+so $q$ is even too. Both $p$ and $q$ are even, contradicting the choice of
+the fraction.
+\end{proof}
+
+\begin{lemma}[{Squares and parity}]\label{lem:even}
+If $n$ is an integer and $n^2$ is even, then $n$ is even.
+\end{lemma}
+
+\begin{proof}[{Proof of the lemma}, exptype]
+We prove the contrapositive. If $n$ is odd, write $n=2m+1$. Then
+\[
+  n^2 = 4m^2+4m+1 = 2(2m^2+2m)+1,
+\]
+which is odd. Hence if $n^2$ is even, $n$ cannot be odd.
+\end{proof}
+
+\begin{proof}[{Why a fraction in lowest terms exists}, exptype]
+Let $x=a/b$ be any representation of a positive rational number with
+$a,b$ positive integers. The set of positive integers $b$ for which
+$xb$ is an integer is non-empty, so by the well-ordering principle it has
+a smallest element $q$. Put $p=xq$. If $p$ and $q$ had a common factor
+$d>1$, then $q/d<q$ would also make $x\cdot(q/d)=p/d$ an integer,
+contradicting the minimality of $q$. So $x=p/q$ in lowest terms.
+\end{proof}
+
+\begin{proof}[{Alternative proof: unique factorisation}, exptype]
+Suppose $\sqrt2=p/q$ with positive integers, so $p^2=2q^2$. For a positive
+integer $n$ let $v_2(n)$ be the exponent of $2$ in its prime factorisation.
+By the uniqueness of the factorisation,
+$v_2(p^2)=2\,v_2(p)$ is even, while
+$v_2(2q^2)=1+2\,v_2(q)$ is odd. A number cannot be both even and odd,
+so no such $p,q$ exist.
+\end{proof}
+
+\begin{remark}[{Generalisation}]
+The same argument shows that $\sqrt n$ is irrational whenever the integer
+$n$ is not a perfect square: if $\sqrt n=p/q$, every prime $\ell$
+satisfies $2v_\ell(p)=v_\ell(n)+2v_\ell(q)$, so $v_\ell(n)$ is even for
+all primes $\ell$, which means that $n$ is a perfect square.
+\end{remark}
+\end{expbox}
+
+\end{document}

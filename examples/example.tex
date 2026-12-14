@@ -1,0 +1,61 @@
+% ExpandTeX example (2 pages expanded): boxes with hidden proofs, an open section and references
+% Compile first with output=expanded (writes example-basic.expx) and then with the output you want:
+%   lualatex "\def\expxoutput{expanded}\input{example-basic}"    (twice, because of references)
+%   lualatex "\def\expxoutput{collapsed}\input{example-basic}"
+%   lualatex "\def\expxoutput{marked}\input{example-basic}"
+% (or simply: texlua expandtex-build.lua example-basic)
+\documentclass{article}
+\usepackage{amsthm,amsmath}
+\usepackage[output=expanded, language=en]{expandtex}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\expxconfig{color=blue!60!black, background=blue!4, padding=5pt}
+
+% Fills part of a page with lines of text. Do not use
+% \clearpage/\newpage or \vspace inside boxes.
+% (Built from plain macros, with no \loop, so the HTML converter understands it.)
+\newcommand{\fl}{\noindent Filler text line.\par}
+\newcommand{\flfour}{\fl\fl\fl\fl}
+\newcommand{\flpage}{\flfour\flfour\flfour\flfour}   % 16 lines
+\newcommand{\flshort}{\flfour\flfour}                           % 8 lines
+\newcommand{\filler}[1]{\noindent\textbf{#1}\par\flpage}      % title + 16 lines
+\newcommand{\fillershort}[1]{\noindent\textbf{#1}\par\flshort}  % title + 8 lines
+
+\begin{document}
+
+\begin{expbox}
+\begin{theorem}[Lagrange's theorem]
+If $H$ is a subgroup of a finite group $G$, then $|H|$ divides $|G|$.\label{thm:lagrange}
+\end{theorem}
+
+\begin{proof}[{Full proof}, exptype]
+
+\filler{Detail A}
+\end{proof}
+\end{expbox}
+
+\begin{expbox}[border=true, style=dashed, color=red!60!black, background=red!3]
+\fillershort{Visible text 1 (Theorem~\ref{thm:lagrange})}
+\fillershort{Visible text 2}
+\fillershort{Visible text 3}
+
+\begin{proof}[{Auxiliary argument}, exptype, state=open]
+This proof starts open (state=open).
+\end{proof}
+
+\begin{proof}[exptype]
+
+\filler{Detail B}
+\begin{equation}\label{eq:b} a^2+b^2=c^2 \end{equation}
+\end{proof}
+\end{expbox}
+
+\begin{expbox}
+\begin{theorem}[Not expandable]
+Title only in braces, without exptype: an ordinary environment.
+\end{theorem}
+References: \expxref{thm:lagrange}; \expxref{eq:b}; canonical page of the theorem: \pageref{thm:lagrange}.
+\end{expbox}
+
+\end{document}

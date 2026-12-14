@@ -1,0 +1,198 @@
+%=====================================================================
+% ExpandTeX - example with ALL the labels configured
+%
+% How to build the three PDFs (expanded, collapsed, marked):
+%     texlua expandtex-build.lua example-labels
+%
+% What are "labels"? They are the lines that ExpandTeX writes in the
+% collapsed and marked PDFs to say what was hidden and where it is in the
+% expanded PDF. There are two kinds:
+%
+%   1) BOX LABEL     - appears at the top and bottom of each box
+%        e.g.: "Box on pp. 1-2 (approx. 2 collapsed pages)"
+%   2) SECTION LABEL - appears at the exact place of each collapsed section
+%        (an environment marked with "exptype", such as a proof)
+%        e.g.: "Long proof -> see pp. 1-2 of the expanded version (approx. 2 pages)"
+%
+% For each kind you can change: the TEXT, the FONT and the ALIGNMENT.
+%=====================================================================
+\documentclass{article}
+\usepackage{amsthm,lipsum}   % amsthm: theorems and proofs; lipsum: filler text
+\usepackage[output=expanded, language=en]{expandtex}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+
+%=====================================================================
+% PART 1 - GLOBAL CONFIGURATION (applies to the whole document)
+%
+% \expxconfig{ key=value, key=value, ... }
+%   Sets the DEFAULT values of the document. Each box can override them
+%   later (see PART 4). The most specific wins: a setting given inside
+%   \begin{expbox}[...] beats this one, for that box only.
+%
+% Appearance keys of the box (not labels, just to look nice):
+%   color=...        border color      (accepts xcolor expressions: blue!60!black)
+%   background=...   background color  (blue!4 = blue at 4% intensity)
+%   padding=5pt      space between the border and the text
+%
+% Keys of the LABELS:
+%   label-align=...         where the BOX label goes
+%   label-style=...         font of the BOX label
+%   detail-label-align=...  where the SECTION label goes
+%   detail-label-style=...  font of the SECTION label
+%
+%   Possible alignments: left | center | right
+%   Styles: any LaTeX font command, for example
+%       \tiny \scriptsize \footnotesize \small \normalsize \large
+%       \bfseries (bold)  \itshape (italic)  \ttfamily (monospace)
+%       They can be combined: \small\itshape = small AND italic.
+%   Package defaults: box = right, \footnotesize ;
+%                     section = left, \footnotesize\itshape
+%=====================================================================
+\expxconfig{
+  color=blue!60!black, background=blue!4, padding=5pt,
+  label-align=left,                   % box label flush left
+  label-style=\scriptsize\bfseries,   % ...very small and bold
+  detail-label-align=right,           % section label flush right
+  detail-label-style=\small\itshape   % ...small and italic
+}
+
+%=====================================================================
+% PART 2 - LABEL TEXTS
+%
+% \expxtext{text-name}{template}
+%   Replaces the text of a label. The "template" is the text that will be
+%   written, where #1, #2 and #3 are PLACEHOLDERS that the package fills in:
+%
+%   Box label  (names: boxlabel, boxlabel1, boxlabelm, boxlabelm1)
+%       #1 = page range of the expanded version     (e.g. "1-2")
+%       #2 = approximate number of collapsed pages  (e.g. "2")
+%       #3 = closed ranges (only in the "boxlabelm..." names, marked PDF)
+%   Section label (names: detlabel, detlabel1)
+%       #1 = title of the section                   (e.g. "Long proof")
+%       #2 = page range of the expanded version     (e.g. "1-2")
+%       #3 = approximate number of collapsed pages
+%
+%   Why are there two versions of each text?
+%       no suffix  -> PLURAL   (the range has several pages: "pp. 1-2")
+%       suffix 1   -> SINGULAR (the range has 1 page:        "p. 3")
+%       Define both, otherwise the missing one uses the package default.
+%       The names with "m" (boxlabelm, boxlabelm1) apply only to the MARKED
+%       PDF, which also shows which ranges are closed (#3).
+%
+%   LaTeX symbols used in the templates below:
+%       ~          a space that does NOT break the line (keeps "pp." with the number)
+%       \textbf{x} writes x in bold
+%       $\rightarrow$   draws an arrow (->)
+%       ;          just text punctuation
+%=====================================================================
+
+% --- BOX label ---
+\expxtext{boxlabel}  {Box on pp.~#1 (approx.~#2 collapsed pages)}
+\expxtext{boxlabel1} {Box on p.~#1 (approx.~#2 collapsed page)}
+\expxtext{boxlabelm} {Box on pp.~#1 (approx.~#2 collapsed pages; closed: #3)}
+\expxtext{boxlabelm1}{Box on p.~#1 (approx.~#2 collapsed page; closed: #3)}
+
+% --- Collapsed SECTION label ---
+\expxtext{detlabel}  {\textbf{#1} $\rightarrow$ see pp.~#2 of the expanded version (approx.~#3 pages)}
+\expxtext{detlabel1} {\textbf{#1} $\rightarrow$ see p.~#2 of the expanded version (approx.~#3 page)}
+
+%=====================================================================
+% PART 3 - NAME FOR UNTITLED SECTIONS
+%
+% \expxenvname{environment}{Name}
+%   If a collapsed section has no title, the label uses this name instead
+%   of #1. Here, a \begin{proof}[exptype] without a title appears as "Argument".
+%   (Package default for "proof": "Proof".)
+%=====================================================================
+\expxenvname{proof}{Argument}
+
+\begin{document}
+
+\section*{Configured labels}
+
+Everything below uses the global configuration of the preamble: box label
+flush left in small bold, section label flush right in italics, and custom
+texts (plural and singular).
+
+%---------------------------------------------------------------------
+% BOX 1 - uses only the global configuration
+%
+% \begin{expbox} ... \end{expbox}   creates a box with a border.
+% [exptype] after \begin{proof} marks the section as COLLAPSIBLE.
+% The title goes in braces: [{Title}, exptype].
+%---------------------------------------------------------------------
+\begin{expbox}
+\begin{theorem}[Theorem A]
+Statement always visible.        % without exptype: appears in every PDF
+\end{theorem}
+
+% With a title and several pages: label "Long proof -> see pp. ..."
+\begin{proof}[{Long proof}, exptype]
+\lipsum[1]
+\end{proof}
+
+% Without a title: the label uses the name from PART 3 ("Argument")
+\begin{proof}[exptype]
+\lipsum[2]
+\end{proof}
+\end{expbox}
+
+%---------------------------------------------------------------------
+% PART 4 - BOX WITH ITS OWN CONFIGURATION
+%
+% The same keys of PART 1 can be given in brackets in
+% \begin{expbox}[...]. They apply ONLY to this box (and what is inside
+% it); at \end{expbox} everything returns to the global configuration.
+%
+% Extra keys used here:
+%   style=dashed   dashed border (the default is "solid")
+%---------------------------------------------------------------------
+\subsection*{A box with its own configuration}
+
+Here only this box changes alignment and font; afterwards it returns to the global one.
+
+\begin{expbox}[color=red!60!black, background=red!3, style=dashed,
+              label-align=center, label-style=\footnotesize,
+              detail-label-align=center,
+              detail-label-style=\normalsize\bfseries]
+\begin{lemma}[Lemma B]
+Another statement, always visible.
+\end{lemma}
+
+% Fits on a single page of the expanded PDF: uses the SINGULAR texts (detlabel1)
+\begin{proof}[{Short proof}, exptype]
+Just one line.
+\end{proof}
+
+% Takes a whole page (or more): would use the PLURAL (detlabel)
+\begin{proof}[{Long proof}, exptype]
+\lipsum[3]
+\end{proof}
+\end{expbox}
+
+%---------------------------------------------------------------------
+% BOX 3 - back to the global configuration
+%
+% state=open  leaves THIS section open in the marked PDF (in the other
+%             PDFs the "output" option of \usepackage decides).
+%             The state applies only to the section where it is written.
+%---------------------------------------------------------------------
+\subsection*{Back to the global configuration}
+
+\begin{expbox}
+\begin{theorem}[Theorem C]
+This box returns to the labels of the preamble.
+\end{theorem}
+
+\begin{proof}[{Proof}, exptype, state=open]
+This section is open in the marked PDF (the text appears, without a section label).
+\end{proof}
+
+\begin{proof}[{Technical detail}, exptype]
+\lipsum[4]
+\end{proof}
+\end{expbox}
+
+\end{document}

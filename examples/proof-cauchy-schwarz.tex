@@ -1,0 +1,99 @@
+% ExpandTeX example 5: the Cauchy--Schwarz inequality.
+% Build: texlua expandtex-build.lua proof-cauchy-schwarz
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[output=expanded, language=en]{expandtex}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\expxconfig{color=blue!60!black, background=blue!4, padding=5pt}
+
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+
+\title{The Cauchy--Schwarz inequality}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{expbox}
+\begin{theorem}[Cauchy--Schwarz]\label{thm:cs}
+Let $V$ be a real vector space with inner product $\ip{\cdot}{\cdot}$ and
+norm $\norm{u}=\sqrt{\ip uu}$. For all $u,v\in V$,
+\[
+  |\ip uv| \le \norm u\,\norm v ,
+\]
+with equality if and only if $u$ and $v$ are linearly dependent.
+\end{theorem}
+
+\begin{proof}
+If $v=0$ both sides are $0$ (see Remark~\ref{rem:zero}). Let $v\ne0$ and
+consider, for $t\in\mathbb R$,
+\[
+  0\le \norm{u-tv}^2 = \norm u^2-2t\ip uv+t^2\norm v^2 .
+\]
+This is a quadratic polynomial in $t$ that is never negative, so its
+discriminant is at most zero:
+$4\ip uv^2-4\norm u^2\norm v^2\le0$. Taking square roots gives the
+inequality.
+\end{proof}
+
+\begin{remark}[{The case $v=0$}]\label{rem:zero}
+By linearity, $\ip u0=\ip u{0+0}=2\ip u0$, so $\ip u0=0$, and $\norm0=0$.
+So both sides of the inequality are zero, and $u$ and $0$ are linearly
+dependent, which is consistent with the equality statement.
+\end{remark}
+
+\begin{proof}[{The equality case}, exptype]
+Let $v\ne0$. Equality holds exactly when the discriminant is zero, that
+is, when the quadratic $t\mapsto\norm{u-tv}^2$ has a real root $t_0$.
+Then $\norm{u-t_0v}^2=0$, so $u=t_0v$ and the vectors are dependent.
+Conversely, if $u=t_0v$, then $|\ip uv|=|t_0|\norm v^2=\norm u\norm v$.
+\end{proof}
+
+\begin{proof}[{Alternative proof: orthogonal projection}, exptype]
+Let $v\ne0$ and put $w=u-\dfrac{\ip uv}{\norm v^2}\,v$. Then
+$\ip wv=\ip uv-\ip uv=0$, so $w\perp v$ and by Pythagoras
+\[
+  \norm u^2=\norm w^2+\frac{\ip uv^2}{\norm v^2}
+  \ \ge\ \frac{\ip uv^2}{\norm v^2}.
+\]
+Multiply by $\norm v^2$ and take square roots. Equality means $w=0$.
+\end{proof}
+
+\begin{proof}[{Alternative proof: unit vectors}, exptype]
+Assume $\norm u=\norm v=1$ (otherwise replace $u,v$ by $u/\norm u$, $v/\norm v$).
+Since $0\le\norm{u\mp v}^2=2\mp2\ip uv$, we get
+$-1\le\ip uv\le1$, which is the claim for unit vectors. The general case
+follows by scaling.
+\end{proof}
+
+\begin{corollary}[{Triangle inequality}]\label{cor:triangle}
+$\norm{u+v}\le\norm u+\norm v$.
+\end{corollary}
+
+\begin{proof}[{Proof of the corollary}, exptype]
+Expanding and applying Theorem~\ref{thm:cs},
+\[
+  \norm{u+v}^2=\norm u^2+2\ip uv+\norm v^2
+  \le \norm u^2+2\norm u\norm v+\norm v^2=(\norm u+\norm v)^2 .
+\]
+\end{proof}
+
+\begin{remark}[{In coordinates}]
+In $\mathbb R^n$ with the dot product, the theorem reads
+$\bigl(\sum_i a_ib_i\bigr)^2\le\bigl(\sum_i a_i^2\bigr)\bigl(\sum_i b_i^2\bigr)$,
+and for functions on $[0,1]$ it reads
+$\bigl(\int fg\bigr)^2\le\int f^2\int g^2$.
+\end{remark}
+\end{expbox}
+
+\end{document}

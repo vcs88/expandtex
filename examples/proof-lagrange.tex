@@ -1,0 +1,83 @@
+% ExpandTeX example 3: Lagrange's theorem.
+% Build: texlua expandtex-build.lua proof-lagrange
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[output=expanded, language=en]{expandtex}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\expxconfig{color=blue!60!black, background=blue!4, padding=5pt}
+
+\title{Lagrange's theorem}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{expbox}
+\begin{theorem}[Lagrange]\label{thm:lagrange}
+If $H$ is a subgroup of a finite group $G$, then $|H|$ divides $|G|$.
+\end{theorem}
+
+\begin{proof}
+By Lemma~\ref{lem:partition}, the left cosets $gH$ partition $G$. By
+Lemma~\ref{lem:samesize}, each coset has exactly $|H|$ elements. If there
+are $[G:H]$ cosets, then $|G|=[G:H]\,|H|$.
+\end{proof}
+
+\begin{lemma}[{Cosets partition the group}]\label{lem:partition}
+The left cosets of $H$ in $G$ are pairwise disjoint and their union is $G$.
+\end{lemma}
+
+\begin{proof}[{Proof of the lemma}, exptype]
+Define $a\sim b$ when $a^{-1}b\in H$. This is an equivalence relation:
+\begin{itemize}
+  \item reflexive, since $a^{-1}a=e\in H$;
+  \item symmetric, since $a^{-1}b\in H$ implies $b^{-1}a=(a^{-1}b)^{-1}\in H$;
+  \item transitive, since $a^{-1}b\in H$ and $b^{-1}c\in H$ give
+        $a^{-1}c=(a^{-1}b)(b^{-1}c)\in H$.
+\end{itemize}
+The equivalence class of $g$ is $\{b: g^{-1}b\in H\}=gH$. Equivalence
+classes partition the set, which is the claim.
+\end{proof}
+
+\begin{lemma}[{All cosets have the same size}]\label{lem:samesize}
+For every $g\in G$ we have $|gH|=|H|$.
+\end{lemma}
+
+\begin{proof}[{Proof of the lemma}, exptype]
+The map $\varphi\colon H\to gH$, $\varphi(h)=gh$, is surjective by the
+definition of $gH$. It is injective: if $gh_1=gh_2$, multiplying on the
+left by $g^{-1}$ gives $h_1=h_2$. So $\varphi$ is a bijection.
+\end{proof}
+
+\begin{corollary}[{Order of an element}]
+In a finite group $G$, the order of every element divides $|G|$.
+In particular $g^{|G|}=e$ for all $g\in G$.
+\end{corollary}
+
+\begin{proof}[{Proof of the corollary}, exptype]
+The order of $g$ equals the order of the cyclic subgroup
+$\langle g\rangle$. By Lagrange, $|\langle g\rangle|$ divides $|G|$,
+say $|G|=m\,|\langle g\rangle|$, and then
+$g^{|G|}=\bigl(g^{|\langle g\rangle|}\bigr)^m=e$.
+\end{proof}
+
+\begin{remark}[{The converse is false}]
+If $d$ divides $|G|$, there need not be a subgroup of order $d$. The
+alternating group $A_4$ has order $12$ but no subgroup of order $6$.
+Indeed, a subgroup $K$ of order $6$ would have index $2$, hence be
+normal, and $G/K$ would have order $2$, so $g^2\in K$ for every $g\in A_4$.
+Every $3$-cycle $c$ equals $(c^{-1})^2$, so $K$ would contain all eight
+$3$-cycles, more than $6$ elements.
+\end{remark}
+\end{expbox}
+
+\end{document}

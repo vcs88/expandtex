@@ -1,0 +1,82 @@
+% ExpandTeX example 4: the reals are uncountable (Cantor's diagonal argument).
+% Build: texlua expandtex-build.lua proof-cantor
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[output=expanded, language=en]{expandtex}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\expxconfig{color=blue!60!black, background=blue!4, padding=5pt}
+
+\title{The real numbers are uncountable}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{expbox}
+\begin{theorem}[Cantor]\label{thm:cantor}
+The interval $(0,1)$ is not countable.
+\end{theorem}
+
+\begin{proof}
+Suppose $x_1,x_2,x_3,\dots$ is a list of all numbers in $(0,1)$. Choose
+a decimal expansion $x_n=0.a_{n1}a_{n2}a_{n3}\dots$ of each of them.
+Define $y=0.b_1b_2b_3\dots$ by
+\[
+  b_n=\begin{cases}5 & \text{if } a_{nn}\neq5,\\ 6 & \text{if } a_{nn}=5.\end{cases}
+\]
+The number $y$ lies in $(0,1)$, and its $n$-th digit differs from the
+$n$-th digit of $x_n$, so $y\ne x_n$ for every $n$ (see
+Remark~\ref{rem:doubledigits}). Then $y$ is not on the list, a contradiction.
+\end{proof}
+
+\begin{remark}[{Why digits 5 and 6?}]\label{rem:doubledigits}
+Some numbers have two decimal expansions, for example
+$0.4999\ldots=0.5000\ldots$, so ``different digits'' alone does not prove
+``different numbers''. The number $y$ uses only the digits $5$ and $6$.
+Hence its expansion contains neither $0$'s nor $9$'s forever and is the
+\emph{only} expansion of $y$. If $y=x_n$, then the chosen expansion of
+$x_n$ would equal that unique expansion of $y$, but their $n$-th digits
+differ. So $y\ne x_n$.
+\end{remark}
+
+\begin{proposition}[Cantor's theorem for power sets]
+\label{prop:power}
+There is no surjection from a set $A$ onto its power set $\mathcal P(A)$.
+\end{proposition}
+
+\begin{proof}[{Proof of the proposition}, exptype]
+Let $f\colon A\to\mathcal P(A)$ be any function and put
+$D=\{a\in A: a\notin f(a)\}$. If $D=f(a_0)$ for some $a_0\in A$, then
+\[
+  a_0\in D \iff a_0\notin f(a_0)=D,
+\]
+which is absurd. So $D$ is not in the image of $f$. This is the same
+diagonal idea: $D$ differs from $f(a)$ at the element $a$.
+\end{proof}
+
+\begin{corollary}[{Transcendental numbers exist}]
+There are real numbers that are not roots of any non-zero polynomial with
+integer coefficients.
+\end{corollary}
+
+\begin{proof}[{Proof of the corollary}, exptype]
+For each degree $d$ and each choice of integer coefficients there is a
+polynomial with at most $d$ roots. The set of such polynomials is a
+countable union of countable sets
+(the set $\mathbb Z^{d+1}$ is countable for every $d$), so the set of
+algebraic numbers is countable. Since $(0,1)\subset\mathbb R$, the set $\mathbb R$ is not countable
+by Theorem~\ref{thm:cantor}, so some real number is not algebraic.
+\end{proof}
+\end{expbox}
+
+\end{document}

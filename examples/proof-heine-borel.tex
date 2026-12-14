@@ -1,0 +1,131 @@
+% ExpandTeX example 6: Heine--Borel on the line, and the Intermediate Value Theorem.
+% Build: texlua expandtex-build.lua proof-heine-borel
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[output=expanded, language=en]{expandtex}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\expxconfig{color=blue!60!black, background=blue!4, padding=5pt}
+
+\title{Two results of real analysis}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{The Heine--Borel theorem}
+
+\begin{expbox}
+\begin{theorem}[Heine--Borel]\label{thm:hb}
+Every cover of $[a,b]$ by open sets has a finite subcover.
+\end{theorem}
+
+\begin{proof}
+Let $\mathcal U$ be a cover of $[a,b]$ by open sets and let
+\[
+  S=\{x\in[a,b] : [a,x] \text{ is covered by finitely many members of } \mathcal U\}.
+\]
+Then $a\in S$ and $S$ is bounded above by $b$, so $c=\sup S$ exists
+(Remark~\ref{rem:sup}). Pick $U\in\mathcal U$ containing $c$ and $\delta>0$
+with $(c-\delta,c+\delta)\subset U$. There is $x\in S$ with $x>c-\delta$.
+Cover $[a,x]$ by finitely many members of $\mathcal U$ and add $U$: this
+covers $[a,\min(c+\delta/2,b)]$. If $c<b$, then $\min(c+\delta/2,b)>c$
+belongs to $S$, contradicting $c=\sup S$. So $c=b$, and the finite family
+just built covers $[a,b]$.
+\end{proof}
+
+\begin{remark}[{Why the supremum exists}]\label{rem:sup}
+The set $S$ is non-empty ($a\in S$, because $[a,a]=\{a\}$ lies in one member
+of $\mathcal U$) and bounded above by $b$. The completeness axiom of
+$\mathbb R$ gives the least upper bound $c=\sup S\in[a,b]$. This is the
+only place where the completeness of $\mathbb R$ is used; the theorem
+is false for $[0,1]\cap\mathbb Q$ with the induced topology.
+\end{remark}
+
+\begin{proof}[{Details of the choice of $U$ and $\delta$}, exptype]
+Since $c\in[a,b]$ and $\mathcal U$ covers $[a,b]$, some $U\in\mathcal U$
+contains $c$. The set $U$ is open, so there is $\delta>0$ with
+$(c-\delta,c+\delta)\subset U$. Because $c$ is the least upper bound of $S$,
+the number $c-\delta$ is not an upper bound, so there is $x\in S$ with
+$c-\delta<x\le c$. The finitely many sets covering $[a,x]$ together with $U$
+cover $[a,x]\cup(c-\delta,c+\delta)\supset[a,\min(c+\delta/2,b)]$, since
+$x>c-\delta$ means that the two intervals overlap.
+\end{proof}
+
+\begin{proposition}[{Converse: compact sets are closed and bounded}]
+If every open cover of $K\subset\mathbb R$ has a finite subcover, then
+$K$ is closed and bounded.
+\end{proposition}
+
+\begin{proof}[{Proof of the proposition}, exptype]
+\emph{Bounded:} the open intervals $(-n,n)$, $n\ge1$, cover $K$, so finitely
+many do, and $K\subset(-N,N)$ for some $N$.
+
+\emph{Closed:} let $y\notin K$. The open sets
+$U_n=\{x:|x-y|>1/n\}$ cover $K$ (every $x\in K$ has $x\ne y$), so finitely many
+do, and $K\subset U_N$ for some $N$. Then $(y-1/N,y+1/N)$ misses $K$. So the
+complement of $K$ is open.
+\end{proof}
+
+\begin{corollary}[{Weierstrass: a maximum exists}]\label{cor:max}
+If $f\colon[a,b]\to\mathbb R$ is continuous, then $f$ attains its maximum.
+\end{corollary}
+
+\begin{proof}[{Proof of the corollary}, exptype]
+For every $x\in[a,b]$ continuity gives an open interval $I_x\ni x$ on which
+$f<f(x)+1$. By Theorem~\ref{thm:hb} finitely many $I_{x_1},\dots,I_{x_k}$
+cover $[a,b]$, so $f<\max_j f(x_j)+1$ is bounded above. Let $M=\sup f$.
+Suppose $f(x)<M$ for all $x$. Then $g=1/(M-f)$ is continuous and positive on
+$[a,b]$, hence bounded above by the same argument, say $g\le K$. But then
+$f\le M-1/K$ everywhere, contradicting $M=\sup f$. So $f(x)=M$ for some $x$.
+\end{proof}
+\end{expbox}
+
+\section{The Intermediate Value Theorem}
+
+\begin{expbox}
+\begin{theorem}[Bolzano]\label{thm:ivt}
+Let $f\colon[a,b]\to\mathbb R$ be continuous with $f(a)<0<f(b)$. Then
+$f(c)=0$ for some $c\in(a,b)$.
+\end{theorem}
+
+\begin{proof}
+Let $S=\{x\in[a,b] : f<0 \text{ on } [a,x]\}$ and $c=\sup S$. By continuity
+at $c$, neither $f(c)<0$ nor $f(c)>0$ is possible
+(Lemma~\ref{lem:ivt-cases}), so $f(c)=0$.
+\end{proof}
+
+\begin{lemma}[{The two excluded cases}]\label{lem:ivt-cases}
+In the setting of Theorem~\ref{thm:ivt}, $f(c)<0$ and $f(c)>0$ are both impossible.
+\end{lemma}
+
+\begin{proof}[{Proof of the lemma}, exptype]
+Note that $a\in S$ because $f(a)<0$, so $c\ge a$ is well defined.
+
+\emph{Case $f(c)<0$.} Then $c<b$, because $f(b)>0$. By continuity there is
+$\varepsilon>0$ with $c+\varepsilon\le b$ and $f<0$ on $[c-\varepsilon,c+\varepsilon]$. Since $c=\sup S$ there is
+$x\in S$ with $x>c-\varepsilon$, so $f<0$ on $[a,x]$ and on $[x,c+\varepsilon]$,
+hence $c+\varepsilon\in S$, contradicting $c=\sup S$.
+
+\emph{Case $f(c)>0$.} Then $c>a$, and by continuity there is $\varepsilon>0$
+with $f>0$ on $[c-\varepsilon,c]$. But there is $x\in S$ with $x>c-\varepsilon$,
+and then $f(x)<0$ with $x\in[c-\varepsilon,c]$, a contradiction.
+\end{proof}
+
+\begin{remark}[{Application: a root of $x^3+x-1$}]
+The polynomial $p(x)=x^3+x-1$ is continuous with $p(0)=-1<0<1=p(1)$, so
+it has a root in $(0,1)$. Applying the bisection method gives
+$0.6823\ldots$ after a few steps.
+\end{remark}
+\end{expbox}
+
+\end{document}
