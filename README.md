@@ -128,7 +128,7 @@ part would be. Change the texts with `\expxtext{name}{template}`; in the templat
 | `detlabel` / `detlabel1` | detail label | title | page range | approx. collapsed pages |
 | `ref` | `\expxref{key}` / `\xref{key}`, when the target is hidden | page | item number (as `\ref` prints it) | |
 | `backref` | prefix of the "cited on" list of the bibliography, in the collapsed and marked PDFs | unused | unused | unused |
-| `pagemark` | page marker (HTML, phase 6) | page | | |
+| `pagemark` | page marker (HTML) | page | | |
 
 Shortcuts: `\expxboxlabel`, `\expxmarkedboxlabel`, `\expxreftext`, `\expxpagemark`.
 `\expxenvname{proof}{Proof}` sets the name shown for an untitled collapsed part.
@@ -171,7 +171,7 @@ content wider than the box; on the last page of a still-open box the sides run t
 the body; floats at the top of a page overlap the frame; each box counts as one list level (LaTeX
 allows 6); no frames in compatibility mode (pdfLaTeX/XeLaTeX).
 
-## HTML output (0.5.0)
+## HTML output
 
 > **Limit: the converter reads the `.tex` file, it does not run TeX.** A macro of yours whose body uses loops,
 > counters or conditionals (`\loop`, `\repeat`, `\advance`, `\ifnum`, `\foreach`, `\whiledo`, `\setcounter`,
@@ -180,7 +180,7 @@ allows 6); no frames in compatibility mode (pdfLaTeX/XeLaTeX).
 > are not affected). Write such macros without them, or write the text directly. `\xspace` is supported.
 > Known gaps: `\uppercase`/`\lowercase` do not change the case in the HTML.
 
-`texlua expandtex-build.lua document` now also writes `document.html`. Or run only the converter
+`texlua expandtex-build.lua document` also writes `document.html`. Or run only the converter
 (after building the expanded PDF, which writes `document.expx` and `document.expxp`):
 
     texlua expandtex-html.lua document [--single|--folder|--cdn] [--math=katex|mathjax|svg] [--svg=auto|force|off] [--lang=xx] [--no-markers] [--verbose]
@@ -203,32 +203,12 @@ allows 6); no frames in compatibility mode (pdfLaTeX/XeLaTeX).
   lists, tabular, figures, math, footnotes, citations, `\newcommand`, `\lipsum`). Unknown commands/environments
   produce a warning and are shown as plain text. Loops written in TeX (`\loop`) cannot be executed.
 
-## Editors, build script and tests (0.5.0)
+## Editors, build script and tests
 
 See `doc/EDITORS.md` for TeXmaker/MiKTeX recipes, latexmk and VS Code. The build script repeats passes until the data
 is stable, reports errors/warnings per output and returns a non-zero exit code on errors
 (`--engine`, `--max-passes`, `--clean`). A warning is issued when paper/margins/font differ from the expanded run
 (geometry/fancyhdr). Regression tests: `texlua tests/run-tests.lua`.
-
-## See the results
-
-Each example (source in `examples/`) was built from a single `.tex` file. The three PDFs show
-the same text; the page numbers always follow the expanded one.
-
-| Example | Expanded PDF | Collapsed PDF | Marked PDF | Interactive HTML |
-|---|---|---|---|---|
-| Basic example | [expanded](examples/pdf/example.pdf) | [collapsed](examples/pdf/example-collapsed.pdf) | [marked](examples/pdf/example-marked.pdf) | [open](https://vcs88.github.io/expandtex/examples/html/example.html) |
-| Tutorial cases | [expanded](examples/pdf/example-tutorial.pdf) | [collapsed](examples/pdf/example-tutorial-collapsed.pdf) | [marked](examples/pdf/example-tutorial-marked.pdf) | [open](https://vcs88.github.io/expandtex/examples/html/example-tutorial.html) |
-| All labels configured | [expanded](examples/pdf/example-labels.pdf) | [collapsed](examples/pdf/example-labels-collapsed.pdf) | [marked](examples/pdf/example-labels-marked.pdf) | [open](https://vcs88.github.io/expandtex/examples/html/example-labels.html) |
-| Irrationality of sqrt(2) | [expanded](examples/pdf/proof-sqrt2.pdf) | [collapsed](examples/pdf/proof-sqrt2-collapsed.pdf) | [marked](examples/pdf/proof-sqrt2-marked.pdf) | [open](https://vcs88.github.io/expandtex/examples/html/proof-sqrt2.html) |
-| Infinitely many primes | [expanded](examples/pdf/proof-primes.pdf) | [collapsed](examples/pdf/proof-primes-collapsed.pdf) | [marked](examples/pdf/proof-primes-marked.pdf) | [open](https://vcs88.github.io/expandtex/examples/html/proof-primes.html) |
-| Lagrange's theorem | [expanded](examples/pdf/proof-lagrange.pdf) | [collapsed](examples/pdf/proof-lagrange-collapsed.pdf) | [marked](examples/pdf/proof-lagrange-marked.pdf) | [open](https://vcs88.github.io/expandtex/examples/html/proof-lagrange.html) |
-| The reals are uncountable | [expanded](examples/pdf/proof-cantor.pdf) | [collapsed](examples/pdf/proof-cantor-collapsed.pdf) | [marked](examples/pdf/proof-cantor-marked.pdf) | [open](https://vcs88.github.io/expandtex/examples/html/proof-cantor.html) |
-| Cauchy-Schwarz inequality | [expanded](examples/pdf/proof-cauchy-schwarz.pdf) | [collapsed](examples/pdf/proof-cauchy-schwarz-collapsed.pdf) | [marked](examples/pdf/proof-cauchy-schwarz-marked.pdf) | [open](https://vcs88.github.io/expandtex/examples/html/proof-cauchy-schwarz.html) |
-| Heine-Borel and the Intermediate Value Theorem | [expanded](examples/pdf/proof-heine-borel.pdf) | [collapsed](examples/pdf/proof-heine-borel-collapsed.pdf) | [marked](examples/pdf/proof-heine-borel-marked.pdf) | [open](https://vcs88.github.io/expandtex/examples/html/proof-heine-borel.html) |
-
-The HTML pages are served by GitHub Pages. If a link does not open, Pages is not enabled yet for this
-repository.
 
 ## Documentation
 
