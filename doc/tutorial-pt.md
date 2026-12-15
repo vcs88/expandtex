@@ -1,4 +1,4 @@
-# Tutorial do ExpandTeX 0.5.0
+# Tutorial do ExpandTeX 0.5.1
 
 ## 1. O que é o ExpandTeX
 
@@ -35,7 +35,7 @@ O ExpandTeX não exige instalação global: basta copiar os arquivos para a past
 
 1. Instale o MiKTeX e o TeXmaker.
    - No MiKTeX, deixe ligada a instalação automática de pacotes ("Always install missing packages").
-2. Descompacte `expandtex-0.5.0.zip` em uma pasta.
+2. Descompacte `expandtex-0.5.1.zip` em uma pasta.
    - Exemplo: `C:\textos\expandtex`.
    - Na raiz do ZIP ficam o pacote, o `README.md` e o `example.tex`.
 3. Coloque seus documentos nessa pasta.
